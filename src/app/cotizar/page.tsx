@@ -2,69 +2,53 @@ import Link from 'next/link'
 import { CotizacionForm } from '@/components/CotizacionForm'
 import { Ranura } from '@/components/Ranura'
 import { PAGO } from '@/data/pago'
-import { CONFIG_COTIZACION, asistentesEnRango, type CartaCotizacionId, type DuracionCotizacion } from '@/data/precios-cotizacion'
+import { asistentesEnRango, servicioPorId } from '@/data/oferta'
 import { metadataPagina } from '@/lib/seo'
 
 export const metadata = metadataPagina(
   'Cotiza tu evento',
-  'Elige un pack o arma una ruta de barra libre para tu evento en Santiago. Recibe la cotización con el detalle por correo.',
+  'Elige tu barra libre, indica invitados y horas, y mira el precio al instante. Recibe la cotización en PDF o reserva por WhatsApp.',
   '/cotizar',
 )
 
 type Parametros = {
+  servicio?: string
+  pack?: string
   carta?: string
   invitados?: string
   horas?: string
-  personalizada?: string
-  pack?: string
-  modo?: string
+  tragos?: string
 }
 
-function esCartaValida(valor: string | undefined): valor is CartaCotizacionId {
-  return CONFIG_COTIZACION.cartas.some((carta) => carta.id === valor)
-}
-
-function esDuracionValida(valor: number): valor is DuracionCotizacion {
-  return CONFIG_COTIZACION.duraciones.includes(valor as DuracionCotizacion)
-}
-
-function asistentesValidos(valor: string | undefined): number | undefined {
-  if (!valor) return undefined
-  const cantidad = Number(valor)
-  return asistentesEnRango(cantidad) ? cantidad : undefined
-}
-
-/** Cotizador público con tarifas de venta editables, separado del modelo interno de costos. */
+/** Cotizador público: el precio se calcula con la misma fórmula que usa la API. */
 export default async function PaginaCotizar({
   searchParams,
 }: {
   searchParams: Promise<Parametros>
 }) {
   const parametros = await searchParams
-  const asistentesIniciales = asistentesValidos(parametros.invitados)
-  const horasSolicitadas = Number(parametros.horas)
-  const duracionInicial = esDuracionValida(horasSolicitadas) ? horasSolicitadas : undefined
-  const cartaInicial = esCartaValida(parametros.carta) ? parametros.carta : undefined
-  const packInicial = esCartaValida(parametros.pack) ? parametros.pack : undefined
+  const servicio = servicioPorId(parametros.servicio ?? parametros.pack ?? parametros.carta)
+  const invitados = Number(parametros.invitados)
+  const tragos = parametros.tragos?.split(',').map((id) => id.trim()).filter(Boolean)
 
   return (
     <>
-      <header className="pagina-cabecera">
+      <header className="pagina-cabecera pagina-cabecera--compacta">
         <div className="lienzo pagina-cabecera__interior">
           <p className="micro">Cotizar</p>
-          <h1>Cotiza tu barra libre.</h1>
-          <p className="lead">Elige una ruta, cuéntanos sobre tu evento y recibe el precio final, el detalle y la carta por correo.</p>
+          <h1>Tu precio en 30 segundos.</h1>
+          <p className="lead">Elige tu barra, indica invitados y horas, y mira el total al instante. Después recibe el PDF por correo o reserva por WhatsApp.</p>
         </div>
       </header>
 
-      <section className="seccion" aria-label="Cotizador en tres pasos">
+      <section className="seccion seccion--cotizador" aria-label="Cotizador">
         <div className="lienzo">
           <CotizacionForm
-            cartaInicial={cartaInicial}
-            asistentesIniciales={asistentesIniciales}
-            duracionInicial={duracionInicial}
-            packInicial={packInicial}
-            modoInicial={parametros.modo === 'flexible' || parametros.personalizada === '1' ? 'flexible' : undefined}
+            servicioInicial={servicio?.id ?? (tragos?.length ? 'a-tu-medida' : undefined)}
+            asistentesIniciales={asistentesEnRango(invitados) ? invitados : undefined}
+            duracionInicial={Number(parametros.horas) || undefined}
+            tragosIniciales={tragos}
+            enfocado={Boolean(servicio)}
           />
         </div>
       </section>

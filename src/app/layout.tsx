@@ -8,19 +8,18 @@ import '@/components/interactivo.css'
 import '@/components/ranura.css'
 import '@/components/confeti.css'
 import '@/components/sistema.css'
-import '@/components/estimador.css'
 import '@/components/cotizador.css'
 import '@/components/cotizacion.css'
 import '@/components/rutas-servicio.css'
 import '@/components/servicios-page.css'
+import '@/components/oferta.css'
 import { SiteHeader } from '@/components/SiteHeader'
 import { SiteFooter } from '@/components/SiteFooter'
 import { FloatingWhatsApp } from '@/components/FloatingWhatsApp'
+import { Analitica } from '@/components/Analitica'
+import { BarraAccionMovil } from '@/components/BarraAccionMovil'
 import { PALABRAS_CLAVE, SITIO, datosEstructurados } from '@/lib/seo'
-import Script from 'next/script'
 import { SpeedInsights } from '@vercel/speed-insights/next'
-
-const GOOGLE_ANALYTICS_ID = 'G-WM1J2FQE7P'
 
 /**
  * Archivo aporta los títulos de sección; Montserrat lleva los textos y Mairo
@@ -115,19 +114,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="contenido">{children}</main>
         <SiteFooter />
         <FloatingWhatsApp />
+        <BarraAccionMovil />
         <SpeedInsights />
-        <Script
-          src={`https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ANALYTICS_ID}`}
-          strategy="afterInteractive"
-        />
-        <Script id="google-analytics" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){window.dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', '${GOOGLE_ANALYTICS_ID}');
-          `}
-        </Script>
+        <Analitica />
         <script
           type="application/ld+json"
           // Datos estructurados del negocio. El contenido es de confianza:

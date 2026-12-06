@@ -1,77 +1,46 @@
 'use client'
 
-import { useId, useState, type ReactNode } from 'react'
-import type { FamiliaTrago } from '@/data/carta-web'
+import { useState, type ReactNode } from 'react'
 
-type Resumen = { id: string; familia: FamiliaTrago }
+type Opcion = { valor: string; etiqueta: string; cantidad: number }
 
 type Props = {
-  /** Solo lo necesario para contar: los tragos en sí llegan como `children`. */
-  tragos: Resumen[]
+  opciones: Opcion[]
+  total: number
   /** Las tarjetas, ya renderizadas en el servidor. */
   children: ReactNode
 }
 
 /**
- * Filtro de la carta.
+ * Filtro de la carta por estilo.
  *
  * Las tarjetas llegan renderizadas desde el servidor y este componente solo
- * cambia dos atributos del contenedor; el filtrado real lo hace el CSS con
- * selectores de atributo. Es a propósito: si el filtro se resolviera en React,
- * los 35 iconos de marca —125 KB de trazados— tendrían que viajar al navegador
- * dentro del bundle. Así no viaja ninguno y el filtro es instantáneo.
+ * cambia un atributo del contenedor; el filtrado lo hace el CSS (ver
+ * `CartaInteractiva`). Así los íconos de marca no viajan en el bundle.
  */
-export function CartaFiltro({ tragos, children }: Props) {
-  const [familia, setFamilia] = useState<FamiliaTrago | 'todas'>('todas')
-  const id = useId()
-
-  const visibles = tragos.filter((trago) => familia === 'todas' || trago.familia === familia).length
-
-  const familias: { valor: FamiliaTrago | 'todas'; etiqueta: string }[] = [
-    { valor: 'todas', etiqueta: `Todos (${tragos.length})` },
-    {
-      valor: 'con-alcohol',
-      etiqueta: `Cócteles (${tragos.filter((trago) => trago.familia === 'con-alcohol').length})`,
-    },
-    {
-      valor: 'sin-alcohol',
-      etiqueta: `Mocktails (${tragos.filter((trago) => trago.familia === 'sin-alcohol').length})`,
-    },
-  ]
+export function CartaFiltro({ opciones, total, children }: Props) {
+  const [estilo, setEstilo] = useState('todos')
+  const visibles = estilo === 'todos' ? total : opciones.find((opcion) => opcion.valor === estilo)?.cantidad ?? 0
 
   return (
-    <div
-      className="carta-int"
-      data-familia={familia}
-      aria-labelledby={id}
-    >
+    <div className="carta-int" data-estilo={estilo}>
       <div className="carta-int__barra">
-        {/* Botones con aria-pressed en vez de role="tablist": el patrón de
-         * pestañas de ARIA exige navegación con flechas, y a medio implementar
-         * es peor que no usarlo. */}
-        <div className="carta-int__familias" role="group" aria-label="Categoría de tragos">
-          {familias.map((opcion) => (
+        <div className="carta-int__familias" role="group" aria-label="Filtrar la carta por estilo">
+          {[{ valor: 'todos', etiqueta: 'Todos', cantidad: total }, ...opciones].map((opcion) => (
             <button
               key={opcion.valor}
               type="button"
-              aria-pressed={familia === opcion.valor}
               className="carta-int__tab"
-              onClick={() => setFamilia(opcion.valor)}
+              aria-pressed={estilo === opcion.valor}
+              onClick={() => setEstilo(opcion.valor)}
             >
-              {opcion.etiqueta}
+              {opcion.etiqueta} <span aria-hidden="true">({opcion.cantidad})</span>
             </button>
           ))}
         </div>
-
+        <p className="carta-int__cuenta" aria-live="polite">{visibles} opciones</p>
       </div>
-
-      <p className="carta-int__cuenta" id={id} aria-live="polite">
-        {visibles === 0
-          ? 'Ningún trago combina con ese filtro.'
-          : `${visibles} de ${tragos.length} tragos`}
-      </p>
-
-      <div className="carta-int__lista">{children}</div>
+      {children}
     </div>
   )
 }

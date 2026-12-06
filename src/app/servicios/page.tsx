@@ -2,6 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Icono } from '@/components/Icono'
 import { Ranura } from '@/components/Ranura'
+import { PacksTematicos } from '@/components/PacksTematicos'
 import { RutasServicio } from '@/components/RutasServicio'
 import { ServiciosInteractivos } from '@/components/ServiciosInteractivos'
 import { SistemaServicio } from '@/components/SistemaServicio'
@@ -10,7 +11,7 @@ import { metadataPagina } from '@/lib/seo'
 
 export const metadata = metadataPagina(
   'Servicios de barra móvil',
-  'Barra móvil atendida para eventos en Santiago: bartenders, cristalería, insumos y montaje. Packs de cinco horas o servicio flexible de 3 a 12 horas.',
+  'Barra móvil atendida para eventos en Santiago: bartenders, cristalería, insumos y montaje. Servicios base, packs por estilo y ruta a tu medida, de 3 a 12 horas.',
   '/servicios',
 )
 
@@ -27,8 +28,8 @@ export default function PaginaServicios() {
             <h1>La barra va a tu evento.</h1>
             <p className="lead">Llevamos una barra móvil, preparamos los tragos y atendemos a tus invitados. Durante las horas contratadas, la carta que elijas es barra libre.</p>
             <div className="servicios-hero__acciones">
-              <Link className="boton boton--claro" href="#modalidades">Ver modalidades</Link>
-              <Link className="servicios-hero__enlace" href="/cotizar">Cotizar mi evento <span aria-hidden="true">↗</span></Link>
+              <Link className="boton boton--claro" href="/cotizar">Ver mi precio</Link>
+              <Link className="servicios-hero__enlace" href="#modalidades">Ver servicios y packs <span aria-hidden="true">↓</span></Link>
             </div>
           </div>
           <figure className="servicios-hero__foto">
@@ -56,6 +57,7 @@ export default function PaginaServicios() {
       </section>
 
       <RutasServicio vista="servicios" />
+      <PacksTematicos />
 
       <section className="seccion seccion--papel-hondo servicios-eventos" aria-labelledby="titulo-eventos-servicios">
         <div className="lienzo">

@@ -1,11 +1,16 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { CONFIG_COTIZACION, asistentesEnRango, calcularPrecioCotizacion, type CartaCotizacionId, type DuracionCotizacion, type ModoCotizacion } from '@/data/precios-cotizacion'
+import { CARTA_TOTAL, MAX_TRAGOS_A_MEDIDA, MIN_TRAGOS_A_MEDIDA, asistentesEnRango, calcularPrecio, esDuracion, servicioPorId, resumenServicio, type Duracion, type Servicio } from '@/data/oferta'
 import { PAGO } from '@/data/pago'
 import { generarCotizacionPdf } from '@/lib/cotizacion-pdf'
+import { clp } from '@/lib/formato'
+import { enviarLeadMeta } from '@/lib/meta-capi'
 import { SITIO } from '@/lib/seo'
 
 export const runtime = 'nodejs'
+
+const CLAVES_ORIGEN = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid', 'landing', 'referrer'] as const
+type Origen = Partial<Record<(typeof CLAVES_ORIGEN)[number], string>>
 
 type DatosCotizacion = {
   nombre: string
@@ -15,15 +20,12 @@ type DatosCotizacion = {
   ciudad: string
   lugar: string
   asistentes: number
-  cartaId: CartaCotizacionId | 'personalizada'
-  detalleCarta: string
-  duracion: DuracionCotizacion
-  modo: ModoCotizacion
+  servicio: Servicio
+  tragosElegidos: string[]
+  duracion: Duracion
   solicitaCartaDigital: boolean
-}
-
-function esTexto(valor: unknown, maximo: number): valor is string {
-  return typeof valor === 'string' && valor.trim().length > 0 && valor.trim().length <= maximo
+  origen: Origen
+  eventoId: string
 }
 
 function escaparHtml(texto: string): string {
@@ -36,49 +38,84 @@ function escaparHtml(texto: string): string {
   })[caracter] ?? caracter)
 }
 
+function textoOpcional(valor: unknown, maximo: number): string | null {
+  if (valor === undefined || valor === null) return ''
+  if (typeof valor !== 'string' || valor.length > maximo) return null
+  return valor.trim()
+}
+
+function leerOrigen(valor: unknown): Origen {
+  if (!valor || typeof valor !== 'object' || Array.isArray(valor)) return {}
+  const entrada = valor as Record<string, unknown>
+  const origen: Origen = {}
+  for (const clave of CLAVES_ORIGEN) {
+    const dato = entrada[clave]
+    if (typeof dato === 'string' && dato.trim()) origen[clave] = dato.trim().slice(0, 300)
+  }
+  return origen
+}
+
+const IDS_CARTA = new Set(CARTA_TOTAL.map((trago) => trago.id))
+
 function validarDatos(valor: unknown): DatosCotizacion | null {
   if (!valor || typeof valor !== 'object') return null
   const entrada = valor as Record<string, unknown>
-  const personalizada = entrada.cartaId === 'personalizada'
-  const carta = CONFIG_COTIZACION.cartas.find((opcion) => opcion.id === entrada.cartaId)
-  const detalleCarta = typeof entrada.detalleCarta === 'string' ? entrada.detalleCarta.trim() : ''
-  const duracion = CONFIG_COTIZACION.duraciones.find((opcion) => opcion === entrada.duracion)
-  const modo = entrada.modo === undefined ? 'flexible'
-    : entrada.modo === 'pack' || entrada.modo === 'flexible' ? entrada.modo : null
-  const correo = typeof entrada.correo === 'string' ? entrada.correo.trim() : ''
-  const whatsapp = typeof entrada.whatsapp === 'string' ? entrada.whatsapp.trim() : ''
-  const fechaValida = typeof entrada.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entrada.fecha)
-  const correoValido = correo.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)
-  const digitosWhatsapp = whatsapp.replace(/\D/g, '')
-  const whatsappValido = !whatsapp || (whatsapp.length <= 32 && digitosWhatsapp.length >= 8 && digitosWhatsapp.length <= 15)
+  // `cartaId` se acepta por compatibilidad con enlaces y pruebas anteriores.
+  const servicio = servicioPorId(typeof entrada.servicioId === 'string' ? entrada.servicioId : typeof entrada.cartaId === 'string' ? entrada.cartaId : undefined)
+  const duracion = esDuracion(entrada.duracion) ? entrada.duracion : undefined
+  const nombre = textoOpcional(entrada.nombre, 100)
+  const correo = textoOpcional(entrada.correo, 254)
+  const whatsapp = textoOpcional(entrada.whatsapp, 32)
+  const ciudad = textoOpcional(entrada.ciudad, 100)
+  const lugar = textoOpcional(entrada.lugar, 160)
+  const fecha = textoOpcional(entrada.fecha, 10)
+  const eventoId = textoOpcional(entrada.eventoId, 80)
+  const tragos = entrada.tragosElegidos === undefined ? [] : entrada.tragosElegidos
+  const tragosValidos = Array.isArray(tragos) && tragos.every((id) => typeof id === 'string' && IDS_CARTA.has(id))
+    && new Set(tragos).size === tragos.length
+  const digitosWhatsapp = (whatsapp ?? '').replace(/\D/g, '')
 
   if (
-    (!carta && !personalizada) || !duracion || !modo ||
-    (modo === 'pack' && (personalizada || duracion !== CONFIG_COTIZACION.packs.duracion)) ||
-    (personalizada && (detalleCarta.length < 10 || detalleCarta.length > 1000)) ||
-    !esTexto(entrada.nombre, 100) ||
-    !correoValido || !whatsappValido ||
-    !fechaValida ||
-    !esTexto(entrada.ciudad, 100) ||
-    (entrada.lugar !== undefined && (typeof entrada.lugar !== 'string' || entrada.lugar.length > 160)) ||
-    !asistentesEnRango(Number(entrada.asistentes)) || typeof entrada.asistentes !== 'number' ||
-    typeof entrada.solicitaCartaDigital !== 'boolean'
+    !servicio || !duracion || !tragosValidos ||
+    nombre === null || nombre.length < 2 ||
+    correo === null || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) ||
+    whatsapp === null || (whatsapp && (digitosWhatsapp.length < 8 || digitosWhatsapp.length > 15)) ||
+    ciudad === null || lugar === null || eventoId === null ||
+    fecha === null || (fecha && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) ||
+    typeof entrada.asistentes !== 'number' || !asistentesEnRango(entrada.asistentes) ||
+    (entrada.solicitaCartaDigital !== undefined && typeof entrada.solicitaCartaDigital !== 'boolean')
   ) return null
 
+  const tragosElegidos = servicio.tipo === 'medida' ? tragos as string[] : []
+  if (servicio.tipo === 'medida' && (tragosElegidos.length < MIN_TRAGOS_A_MEDIDA || tragosElegidos.length > MAX_TRAGOS_A_MEDIDA)) return null
+
   return {
-    nombre: entrada.nombre.trim(),
-    correo,
-    whatsapp,
-    fecha: String(entrada.fecha),
-    ciudad: entrada.ciudad.trim(),
-    lugar: typeof entrada.lugar === 'string' ? entrada.lugar.trim() : '',
-    asistentes: Number(entrada.asistentes),
-    cartaId: personalizada ? 'personalizada' : carta!.id,
-    detalleCarta,
+    nombre, correo, whatsapp, fecha, ciudad, lugar,
+    asistentes: entrada.asistentes,
+    servicio,
+    tragosElegidos,
     duracion,
-    modo,
-    solicitaCartaDigital: entrada.solicitaCartaDigital,
+    solicitaCartaDigital: entrada.solicitaCartaDigital === true,
+    origen: leerOrigen(entrada.origen),
+    eventoId: eventoId || crypto.randomUUID(),
   }
+}
+
+async function enviarCorreo(apiKey: string, cuerpo: Record<string, unknown>): Promise<boolean> {
+  const respuesta = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(cuerpo),
+    signal: AbortSignal.timeout(20_000),
+  })
+  if (!respuesta.ok) {
+    // Registrar solo el estado y el código del proveedor: la respuesta puede
+    // contener direcciones u otros datos que no deben aparecer en los logs.
+    const detalle: unknown = await respuesta.json().catch(() => null)
+    const codigo = detalle && typeof detalle === 'object' && 'name' in detalle && typeof detalle.name === 'string' ? detalle.name : 'unknown'
+    console.error('Resend rechazó un correo', { status: respuesta.status, codigo })
+  }
+  return respuesta.ok
 }
 
 export async function POST(request: Request) {
@@ -105,8 +142,10 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Revisa los datos de contacto y del evento antes de enviar.' }, { status: 400 })
   }
 
-  const fechaVisible = datos.fecha.split('-').reverse().join('/')
-  const disponibilidad = `La fecha que nos indicaste (${fechaVisible}) es tentativa y está sujeta a disponibilidad. Nuestro equipo revisará la agenda y te contactará pronto para confirmarla.`
+  const fechaVisible = datos.fecha ? datos.fecha.split('-').reverse().join('/') : ''
+  const disponibilidad = fechaVisible
+    ? `La fecha que nos indicaste (${fechaVisible}) es tentativa y está sujeta a disponibilidad. Nuestro equipo revisará la agenda y te contactará pronto para confirmarla.`
+    : 'Cuando tengas la fecha, cuéntanos para revisar la agenda: la reserva queda sujeta a disponibilidad. Nuestro equipo te contactará pronto.'
   const preguntas = [
     '¿En qué lugar y dirección será el evento, y a qué hora te gustaría que comience el servicio de barra?',
     '¿Qué tipo de celebración estás preparando y qué detalles o necesidades especiales te gustaría que tengamos en cuenta?',
@@ -139,39 +178,7 @@ export async function POST(request: Request) {
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px;background:#fdf2f1;border-left:3px solid #c60015"><tr><td style="padding:16px 18px;color:#4b4141;font-size:15px;line-height:1.7"><strong style="color:#6d0002">${escaparHtml(recordatorioAbono)}</strong><br>${escaparHtml(reserva)}</td></tr></table>
     <p style="margin:0 0 24px;color:#6d0002;font-size:15px;line-height:1.7"><strong>${escaparHtml(saldo)}</strong></p>`
 
-  if (datos.cartaId === 'personalizada') {
-    const contactoPersonalizado = datos.whatsapp ? `\nWhatsApp: ${datos.whatsapp}` : ''
-    const beneficioPersonalizado = datos.solicitaCartaDigital ? '\nCarta digital con branding: solicitada.' : ''
-    const detalleTexto = `Hola, ${datos.nombre}:\n\nRecibimos tu solicitud de carta personalizada para ${datos.asistentes} invitados el ${datos.fecha} en ${datos.lugar}, ${datos.ciudad}, durante ${datos.duracion} horas.${contactoPersonalizado}\n\nTragos e ideas: ${datos.detalleCarta}${beneficioPersonalizado}\n\nRevisaremos la selección y te responderemos con una propuesta y su precio. Esta solicitud no es una cotización automática.\n\n${seguimientoTexto}\n\n${contactoTexto}\n\nUn abrazo,\nMatías Urquiza\nRUTABAR`
-    const htmlPersonalizado = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Recibimos tu solicitud RUTABAR</title></head><body style="margin:0;padding:24px;background:#fdf2f1;font-family:Arial,Helvetica,sans-serif;color:#251c1c"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:auto;background:#fff"><tr><td style="padding:28px 34px;background:#6d0002;color:#fff"><strong style="font-size:24px;letter-spacing:2px">RUTABAR</strong><h1 style="margin:18px 0 0;font-size:23px">Recibimos tu idea</h1></td></tr><tr><td style="padding:30px 34px;line-height:1.65"><p>Hola, <strong>${escaparHtml(datos.nombre)}</strong>. Gracias por pensar en RUTABAR para tu evento.</p><p>Recibimos tu solicitud de carta personalizada para <strong>${datos.asistentes} invitados</strong>, el <strong>${escaparHtml(datos.fecha)}</strong>, en <strong>${escaparHtml(datos.lugar)}, ${escaparHtml(datos.ciudad)}</strong>, durante <strong>${datos.duracion} horas</strong>.</p>${datos.whatsapp ? `<p>WhatsApp: ${escaparHtml(datos.whatsapp)}</p>` : ''}<p style="padding:16px;background:#fdf2f1;border-left:3px solid #c60015;white-space:pre-wrap">${escaparHtml(datos.detalleCarta)}</p>${datos.solicitaCartaDigital ? '<p>Carta digital con branding: solicitada.</p>' : ''}<p>Revisaremos la selección y te responderemos con una propuesta y su precio. Esta solicitud aún no es una cotización.</p>${seguimientoHtml}${contactoHtml}<p>Un abrazo,<br><strong>Matías Urquiza</strong><br>RUTABAR</p></td></tr></table></body></html>`
-    try {
-      const resend = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          from: remitente,
-          to: [datos.correo],
-          ...(datos.correo.toLowerCase() !== destinatario.toLowerCase() ? { bcc: [destinatario] } : {}),
-          reply_to: destinatario,
-          subject: 'Recibimos tu solicitud de carta personalizada · RUTABAR',
-          text: detalleTexto,
-          html: htmlPersonalizado,
-        }),
-        signal: AbortSignal.timeout(20_000),
-      })
-      if (!resend.ok) {
-        console.error('Resend rechazó una solicitud personalizada', { status: resend.status })
-        return Response.json({ error: 'El correo no se pudo enviar en este momento. Inténtalo otra vez.' }, { status: 502 })
-      }
-      return Response.json({ enviado: true }, { status: 200 })
-    } catch (error) {
-      console.error('No se pudo conectar con Resend', { tipo: error instanceof Error ? error.name : 'unknown' })
-      return Response.json({ error: 'No se pudo conectar con el servicio de correo. Inténtalo otra vez.' }, { status: 502 })
-    }
-  }
-
-  const total = calcularPrecioCotizacion(datos.cartaId, datos.duracion, datos.asistentes, datos.modo)
-  const porPersona = Math.round(total / datos.asistentes)
+  const { total, porPersona } = calcularPrecio(datos.servicio, datos.asistentes, datos.duracion, datos.tragosElegidos)
   const montoReserva = Math.round((total * PAGO.reservaPct) / 100)
   const montoSaldo = total - montoReserva
   const detalleTextoPlano = `Hola, ${datos.nombre}:\n\nGracias por pensar en RUTABAR para tu evento. Te adjunto la cotización y la carta de tragos en un PDF para que revises todos los detalles.\n\n${seguimientoTexto}\n\n${contactoTexto}\n\nUn abrazo,\nMatías Urquiza\nRUTABAR`
@@ -207,8 +214,9 @@ export async function POST(request: Request) {
   try {
     const archivos = await Promise.all([
       generarCotizacionPdf({
-        nombre: datos.nombre, fecha: datos.fecha, ciudad: datos.ciudad, lugar: datos.lugar,
-        asistentes: datos.asistentes, whatsapp: datos.whatsapp || undefined, cartaId: datos.cartaId, duracion: datos.duracion,
+        nombre: datos.nombre, fecha: datos.fecha, ciudad: datos.ciudad || 'Por confirmar', lugar: datos.lugar,
+        asistentes: datos.asistentes, whatsapp: datos.whatsapp || undefined, cartaId: datos.servicio.id,
+        tragosElegidos: datos.tragosElegidos, duracion: datos.duracion,
         total, porPersona, montoReserva, montoSaldo, solicitaCartaDigital: datos.solicitaCartaDigital,
       }),
       readFile(path.join(process.cwd(), 'public', 'carta-pdf', 'logo-blanco.png')),
@@ -220,44 +228,68 @@ export async function POST(request: Request) {
     return Response.json({ error: 'No pudimos preparar el PDF de la cotización. Inténtalo otra vez.' }, { status: 500 })
   }
 
+  const pdfBase64 = Buffer.from(pdf).toString('base64')
   try {
-    const resend = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: remitente,
-        to: [datos.correo],
-        ...(datos.correo.toLowerCase() !== destinatario.toLowerCase() ? { bcc: [destinatario] } : {}),
-        reply_to: destinatario,
-        subject: 'Tu cotización RUTABAR está lista',
-        text: detalleTextoPlano,
-        html,
-        attachments: [
-          { filename: 'Cotizacion-y-carta-RUTABAR.pdf', content: Buffer.from(pdf).toString('base64') },
-          { filename: 'logo-rutabar.png', content: logo.toString('base64'), content_type: 'image/png', content_id: 'rutabar-logo' },
-        ],
-      }),
-      signal: AbortSignal.timeout(20_000),
+    const enviadoCliente = await enviarCorreo(apiKey, {
+      from: remitente,
+      to: [datos.correo],
+      reply_to: destinatario,
+      subject: 'Tu cotización RUTABAR está lista',
+      text: detalleTextoPlano,
+      html,
+      attachments: [
+        { filename: 'Cotizacion-y-carta-RUTABAR.pdf', content: pdfBase64 },
+        { filename: 'logo-rutabar.png', content: logo.toString('base64'), content_type: 'image/png', content_id: 'rutabar-logo' },
+      ],
     })
-
-    if (!resend.ok) {
-      // Registrar solo el estado y el código del proveedor: la respuesta puede
-      // contener direcciones u otros datos que no deben aparecer en los logs.
-      const respuesta: unknown = await resend.json().catch(() => null)
-      const codigo = respuesta && typeof respuesta === 'object' && 'name' in respuesta && typeof respuesta.name === 'string'
-        ? respuesta.name
-        : 'unknown'
-      console.error('Resend rechazó una cotización', { status: resend.status, codigo })
-
-      return Response.json({ error: 'El correo no se pudo enviar en este momento. Inténtalo otra vez.' }, { status: 502 })
+    if (!enviadoCliente) {
+      return Response.json({ error: 'El correo no se pudo enviar en este momento. Inténtalo otra vez o escríbenos por WhatsApp.' }, { status: 502 })
     }
-
-    return Response.json({ enviado: true }, { status: 200 })
   } catch (error) {
     console.error('No se pudo conectar con Resend', { tipo: error instanceof Error ? error.name : 'unknown' })
-    return Response.json({ error: 'No se pudo conectar con el servicio de correo. Inténtalo otra vez.' }, { status: 502 })
+    return Response.json({ error: 'No se pudo conectar con el servicio de correo. Inténtalo otra vez o escríbenos por WhatsApp.' }, { status: 502 })
   }
+
+  // Aviso interno: resumen del cliente, precio y de qué anuncio llegó. Si falla, el cliente ya recibió su PDF.
+  const origenTexto = Object.entries(datos.origen).map(([clave, valor]) => `${clave}: ${valor}`).join('\n') || 'Sin datos de campaña (visita directa u orgánica).'
+  const filasInternas: [string, string][] = [
+    ['Cliente', datos.nombre],
+    ['Correo', datos.correo],
+    ['WhatsApp', datos.whatsapp || '—'],
+    ['Fecha', fechaVisible || 'Por confirmar'],
+    ['Comuna', datos.ciudad || 'Por confirmar'],
+    ['Invitados', String(datos.asistentes)],
+    ['Servicio', `${datos.servicio.nombre} · ${datos.duracion} h`],
+    ['Carta', resumenServicio(datos.servicio, datos.tragosElegidos)],
+    ['Total con IVA', `${clp(total)} (${clp(porPersona)} por persona)`],
+    ['Carta digital', datos.solicitaCartaDigital ? 'Solicitada' : 'No'],
+  ]
+  const enlaceWhatsAppCliente = datos.whatsapp ? `https://wa.me/${datos.whatsapp.replace(/\D/g, '')}` : ''
+  try {
+    await enviarCorreo(apiKey, {
+      from: remitente,
+      to: [destinatario],
+      reply_to: datos.correo,
+      subject: `Nueva cotización · ${datos.nombre} · ${datos.servicio.nombre} · ${clp(total)}`,
+      text: `${filasInternas.map(([clave, valor]) => `${clave}: ${valor}`).join('\n')}\n\nOrigen\n${origenTexto}`,
+      html: `<!doctype html><html lang="es"><body style="font-family:Arial,Helvetica,sans-serif;color:#251c1c"><h2 style="color:#6d0002">Nueva cotización web</h2><table cellpadding="6" style="border-collapse:collapse">${filasInternas.map(([clave, valor]) => `<tr><td style="color:#817676">${escaparHtml(clave)}</td><td><strong>${escaparHtml(valor)}</strong></td></tr>`).join('')}</table>${enlaceWhatsAppCliente ? `<p><a href="${enlaceWhatsAppCliente}" style="color:#6d0002;font-weight:700">Escribirle por WhatsApp</a></p>` : ''}<h3 style="color:#6d0002">Origen</h3><pre style="font-family:inherit;white-space:pre-wrap">${escaparHtml(origenTexto)}</pre></body></html>`,
+      attachments: [{ filename: 'Cotizacion-y-carta-RUTABAR.pdf', content: pdfBase64 }],
+    })
+  } catch (error) {
+    console.error('No se pudo enviar el aviso interno', { tipo: error instanceof Error ? error.name : 'unknown' })
+  }
+
+  await enviarLeadMeta({
+    request,
+    eventoId: datos.eventoId,
+    correo: datos.correo,
+    telefono: datos.whatsapp,
+    nombre: datos.nombre,
+    valor: total,
+    servicio: datos.servicio.nombre,
+    urlOrigen: datos.origen.landing,
+    fbclid: datos.origen.fbclid,
+  })
+
+  return Response.json({ enviado: true, total, porPersona, eventoId: datos.eventoId }, { status: 200 })
 }

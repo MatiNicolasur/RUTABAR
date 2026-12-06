@@ -1,4 +1,4 @@
-import { CONFIG_COTIZACION, asistentesEnRango, type CartaCotizacionId, type DuracionCotizacion } from '@/data/precios-cotizacion'
+import { CARTA_TOTAL, asistentesEnRango, esDuracion, servicioPorId } from '@/data/oferta'
 import { generarCotizacionPdf } from '@/lib/cotizacion-pdf'
 
 export const runtime = 'nodejs'
@@ -35,8 +35,12 @@ export async function POST(request: Request) {
   }
 
   const personalizada = entrada.cartaId === 'personalizada'
-  const carta = CONFIG_COTIZACION.cartas.find((opcion) => opcion.id === entrada.cartaId)
-  const duracion = CONFIG_COTIZACION.duraciones.find((opcion) => opcion === entrada.duracion)
+  const carta = typeof entrada.cartaId === 'string' ? servicioPorId(entrada.cartaId) : undefined
+  const duracion = esDuracion(entrada.duracion) ? entrada.duracion : undefined
+  const idsCarta = new Set(CARTA_TOTAL.map((trago) => trago.id))
+  const tragosElegidos = entrada.tragosElegidos === undefined ? [] : entrada.tragosElegidos
+  const tragosValidos = Array.isArray(tragosElegidos) && tragosElegidos.length <= 12
+    && tragosElegidos.every((id) => typeof id === 'string' && idsCarta.has(id))
   const fecha = entrada.fecha
   const fechaValida = fecha === '' || (typeof fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fecha))
   const telefono = typeof entrada.whatsapp === 'string' ? entrada.whatsapp.trim() : ''
@@ -44,7 +48,8 @@ export async function POST(request: Request) {
   const telefonoValido = !telefono || (telefono.length <= 32 && digitosTelefono.length >= 8 && digitosTelefono.length <= 15)
 
   if (
-    (!carta && !personalizada) || !duracion ||
+    (!carta && !personalizada) || !duracion || !tragosValidos ||
+    (carta?.tipo === 'medida' && (tragosElegidos as string[]).length === 0) ||
     !texto(entrada.nombre, 100) || !texto(entrada.ciudad, 100, true) ||
     !texto(entrada.lugar, 160, true) || !fechaValida || !telefonoValido ||
     !asistentesEnRango(Number(entrada.asistentes)) || typeof entrada.asistentes !== 'number' ||
@@ -65,9 +70,10 @@ export async function POST(request: Request) {
       lugar: entrada.lugar.trim() || 'Por confirmar',
       asistentes: Number(entrada.asistentes),
       ...(telefono ? { whatsapp: telefono } : {}),
-      cartaId: personalizada ? 'personalizada' : carta!.id as CartaCotizacionId,
+      cartaId: personalizada ? 'personalizada' : carta!.id,
+      tragosElegidos: tragosElegidos as string[],
       ...(personalizada ? { cartaNombre: String(entrada.cartaNombre).trim(), items: entrada.items as ItemCarta[] } : {}),
-      duracion: duracion as DuracionCotizacion,
+      duracion: duracion!,
       total: entrada.total,
       totalNeto: entrada.totalNeto,
       porPersona: entrada.porPersona,

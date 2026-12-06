@@ -30,7 +30,7 @@ const PREGUNTAS: Pregunta[] = [
   {
     pregunta: '¿Cómo se calcula el precio?',
     respuesta:
-      'Se calcula por persona, según la carta y las horas de barra libre. El mínimo es de 20 invitados. Recibes el total con IVA incluido por correo.',
+      'Un cargo base cubre traslado en Santiago, montaje y los primeros bartenders; a eso se suma un valor por persona según la carta, y el total se ajusta por las horas de barra libre. El mínimo es de 20 invitados. En el cotizador ves el total con IVA al instante.',
   },
   {
     pregunta: '¿Puedo poner yo el alcohol?',
@@ -40,7 +40,7 @@ const PREGUNTAS: Pregunta[] = [
   {
     pregunta: '¿Qué pasa si necesito la barra una hora más?',
     respuesta:
-      'Se cotiza aparte y no como tarifa plana, porque una hora más no es solo una hora de reloj: es personal adicional, más consumo y más transporte. Si lo sabes antes de reservar, queda en la cotización inicial.',
+      'En el cotizador puedes elegir de 3 a 12 horas y ves cuánto cambia el total. Si la extensión se decide durante el evento, la tarifa se acuerda por escrito antes de seguir.',
   },
   {
     pregunta: '¿Puedo cambiar la carta el mismo día?',

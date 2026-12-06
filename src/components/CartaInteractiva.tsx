@@ -1,21 +1,37 @@
-import { CARTA_WEB } from '@/data/carta-web'
+import { CARTA_TOTAL, ESTILOS, ORDEN_ESTILOS, serviciosConTrago } from '@/data/oferta'
 import { CartaFiltro } from './CartaFiltro'
+import { Icono } from './Icono'
 import { TarjetaTrago } from './TarjetaTrago'
 
-/** La carta se compone en el servidor; cada tarjeta maneja su apertura en el cliente. */
+// Una regla por estilo: el filtro solo cambia `data-estilo` del contenedor.
+const REGLAS_FILTRO = ORDEN_ESTILOS
+  .map((estilo) => `.carta-int[data-estilo='${estilo}'] .trago-card:not([data-estilo='${estilo}']){display:none}`)
+  .join('')
+
+/** La Carta Total se compone en el servidor; cada tarjeta maneja su apertura en el cliente. */
 export function CartaInteractiva() {
-  const resumen = CARTA_WEB.map((trago) => ({ id: trago.id, familia: trago.familia }))
+  const opciones = ORDEN_ESTILOS.map((estilo) => ({
+    valor: estilo,
+    etiqueta: ESTILOS[estilo].nombre,
+    cantidad: CARTA_TOTAL.filter((trago) => trago.estilo === estilo).length,
+  })).filter((opcion) => opcion.cantidad > 0)
+  const tragos = ORDEN_ESTILOS.flatMap((estilo) => CARTA_TOTAL.filter((trago) => trago.estilo === estilo))
 
   return (
     <div className="carta-publica">
-      <CartaFiltro tragos={resumen}>
+      <style>{REGLAS_FILTRO}</style>
+      <CartaFiltro opciones={opciones} total={tragos.length}>
         <ul className="carta-lista">
-          {CARTA_WEB.map((trago) => (
-            <TarjetaTrago key={trago.id} trago={trago} />
+          {tragos.map((trago) => (
+            <TarjetaTrago
+              key={trago.id}
+              trago={trago}
+              arte={trago.imagen ? undefined : <Icono nombre={trago.icono} tamano={96} />}
+              servicios={serviciosConTrago(trago.id).map((servicio) => servicio.nombre)}
+            />
           ))}
         </ul>
       </CartaFiltro>
-
     </div>
   )
 }

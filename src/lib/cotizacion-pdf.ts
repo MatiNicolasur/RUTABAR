@@ -2,9 +2,8 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import fontkit from '@pdf-lib/fontkit'
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib'
-import { CARTA_WEB, MOCKTAILS_WEB, type TragoWeb } from '../data/carta-web'
 import { CONDICIONES, type BloqueCondiciones } from '../data/condiciones'
-import { CONFIG_COTIZACION, type CartaCotizacionId, type DuracionCotizacion } from '../data/precios-cotizacion'
+import { contenidoServicio, listaNatural, servicioPorId } from '../data/oferta'
 import { clp } from './formato'
 
 export type CotizacionPdfDatos = {
@@ -14,10 +13,12 @@ export type CotizacionPdfDatos = {
   lugar: string
   asistentes: number
   whatsapp?: string
-  cartaId: CartaCotizacionId | 'personalizada'
+  /** Id de un servicio de `data/oferta` o `personalizada` (con `items` propios). */
+  cartaId: string
+  tragosElegidos?: string[]
   cartaNombre?: string
   items?: Array<{ nombre: string; detalle: string; icono: string }>
-  duracion: DuracionCotizacion
+  duracion: number
   total: number
   totalNeto?: number
   porPersona: number
@@ -87,20 +88,6 @@ function valor(page: PDFPage, etiqueta: string, texto: string, x: number, y: num
   linea(page, texto, x, y - 15, negrita, ajustar(texto, negrita, 10, ancho))
 }
 
-function tragosDeCarta(cartaId: CartaCotizacionId): TragoWeb[] {
-  if (cartaId === 'sin-alcohol') return CARTA_WEB.filter((trago) => trago.familia === 'sin-alcohol')
-  if (cartaId === 'reducida') {
-    return CARTA_WEB.filter((trago) => ['mojito', 'gin-tonic', 'pisco-sour', 'gin-tropical'].includes(trago.id))
-  }
-  return CARTA_WEB
-}
-
-function bebidasDeCarta(cartaId: CartaCotizacionId): string {
-  if (cartaId === 'sin-alcohol') return 'Coca-Cola, jugo, Sprite, otra bebida sin alcohol a elección y agua.'
-  if (cartaId === 'reducida') return 'Cerveza, vino tinto, vino blanco y agua.'
-  return 'Cerveza, vinos, Coca-Cola, jugo, Sprite, otra bebida sin alcohol a elección y agua.'
-}
-
 function bloqueCondiciones(page: PDFPage, bloque: BloqueCondiciones, x: number, y: number, ancho: number, normal: PDFFont, negrita: PDFFont) {
   linea(page, bloque.titulo.toUpperCase(), x, y, negrita, 8.7, ROJO)
   y -= 13
@@ -117,19 +104,23 @@ export async function generarCotizacionPdf(datos: CotizacionPdfDatos): Promise<U
   const negrita = await pdf.embedFont(StandardFonts.HelveticaBold)
   const mairo = await pdf.embedFont(await readFile(path.join(process.cwd(), 'public', 'carta-pdf', 'Mairo.ttf')))
   const logo = await pdf.embedPng(await readFile(path.join(process.cwd(), 'public', 'carta-pdf', 'logo-blanco.png')))
-  const carta = CONFIG_COTIZACION.cartas.find((opcion) => opcion.id === datos.cartaId)
-  const cartaNombre = datos.cartaNombre || carta?.nombre || 'Carta personalizada'
+  const servicio = datos.cartaId === 'personalizada' ? undefined : servicioPorId(datos.cartaId)
+  const cartaNombre = datos.cartaNombre || servicio?.nombre || 'Carta personalizada'
   // Las tarifas configuradas ya incluyen IVA; se reconstruye la base neta para mostrarla junto a "+ IVA".
   const totalNeto = datos.totalNeto ?? Math.round(datos.total / 1.19)
-  const tragos = carta ? tragosDeCarta(carta.id) : []
-  const items = datos.items ?? [
-    ...tragos.map((trago) => ({ nombre: trago.nombre, detalle: trago.descripcion, icono: trago.icono })),
-    ...(datos.cartaId === 'reducida' ? [
-      { nombre: '3 mocktails a elección', detalle: 'Elige 3 de las siguientes 4 preparaciones sin alcohol.', icono: '24' },
-      ...MOCKTAILS_WEB.map((trago) => ({ nombre: trago.nombre, detalle: trago.descripcion, icono: trago.icono })),
+  const contenido = servicio ? contenidoServicio(servicio, datos.tragosElegidos) : null
+  const requiereCalor = contenido?.tragos.some((trago) => trago.caliente) ?? false
+  const items = datos.items ?? (contenido ? [
+    ...contenido.tragos.map((trago) => ({ nombre: trago.nombre, detalle: trago.descripcion, icono: trago.icono })),
+    ...(contenido.mocktails ? [
+      {
+        nombre: `${contenido.mocktails.cantidad} ${contenido.mocktails.cantidad === 1 ? 'mocktail' : 'mocktails'} a elección`,
+        detalle: `Entre: ${listaNatural(contenido.mocktails.opciones.map((trago) => trago.nombre))}.`,
+        icono: '24',
+      },
     ] : []),
-    { nombre: 'Bebidas y agua', detalle: carta ? bebidasDeCarta(carta.id) : '', icono: '2' },
-  ]
+    { nombre: 'Bebidas y agua', detalle: `${listaNatural(contenido.bebidas.map((bebida) => bebida.nombre))}.`, icono: '2' },
+  ] : [])
   const fechaVisible = datos.fecha ? datos.fecha.split('-').reverse().join('/') : 'Por confirmar'
   const pagina = pdf.addPage([ANCHO, ALTO])
 
@@ -197,6 +188,9 @@ export async function generarCotizacionPdf(datos: CotizacionPdfDatos): Promise<U
   for (const bloque of CONDICIONES.slice(2)) yDerecha = bloqueCondiciones(pagina, bloque, 312, yDerecha, anchoColumna, normal, negrita)
   if (Math.min(yIzquierda, yDerecha) < 49) throw new Error('Las condiciones no caben en una página de cotización')
 
+  if (requiereCalor) {
+    linea(pagina, 'Incluye tragos calientes o con café: coordinamos un punto eléctrico o los llevamos preparados en termos.', MARGEN, 66, normal, 7.2, SUAVE)
+  }
   if (datos.solicitaCartaDigital) {
     linea(pagina, 'Carta digital con branding solicitada sin costo (mínimo 5 días de anticipación).', MARGEN, 54, negrita, 7.5, ROJO)
   }
