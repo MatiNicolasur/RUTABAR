@@ -4,6 +4,7 @@ import { Icono } from '@/components/Icono'
 import { Preguntas } from '@/components/Preguntas'
 import { Ranura } from '@/components/Ranura'
 import { Reveal } from '@/components/Reveal'
+import { GaleriaEventos } from '@/components/GaleriaEventos'
 import { PacksTematicos } from '@/components/PacksTematicos'
 import { RutasServicio } from '@/components/RutasServicio'
 import { SistemaServicio } from '@/components/SistemaServicio'
@@ -56,6 +57,8 @@ export default function Home() {
       <RutasServicio />
 
       <PacksTematicos titulo="O elige un estilo" limite={4} />
+
+      <GaleriaEventos />
 
       <section className="seccion" aria-labelledby="titulo-estandar">
         <div className="lienzo">

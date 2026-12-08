@@ -2,6 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Icono } from '@/components/Icono'
 import { Ranura } from '@/components/Ranura'
+import { GaleriaEventos } from '@/components/GaleriaEventos'
 import { PacksTematicos } from '@/components/PacksTematicos'
 import { RutasServicio } from '@/components/RutasServicio'
 import { ServiciosInteractivos } from '@/components/ServiciosInteractivos'
@@ -58,6 +59,7 @@ export default function PaginaServicios() {
 
       <RutasServicio vista="servicios" />
       <PacksTematicos />
+      <GaleriaEventos titulo="Así trabajamos" />
 
       <section className="seccion seccion--papel-hondo servicios-eventos" aria-labelledby="titulo-eventos-servicios">
         <div className="lienzo">

@@ -19,8 +19,8 @@ type Props = {
 export function ArteServicio({ servicio, sizes, priority, variante = 'normal', className }: Props) {
   if (!servicio.ilustracion?.length) {
     return variante === 'mini'
-      ? <Image className={className} src={servicio.imagen} alt="" width={64} height={64} sizes="64px" />
-      : <Image className={className} src={servicio.imagen} alt={servicio.imagenAlt} fill priority={priority} sizes={sizes} quality={65} />
+      ? <Image className={className} src={servicio.imagen} alt="" width={64} height={64} sizes="64px" style={{ objectPosition: servicio.imagenPosicion }} />
+      : <Image className={className} src={servicio.imagen} alt={servicio.imagenAlt} fill priority={priority} sizes={sizes} quality={65} style={{ objectPosition: servicio.imagenPosicion }} />
   }
 
   const tragos = variante === 'mini' ? servicio.ilustracion.slice(0, 1) : servicio.ilustracion

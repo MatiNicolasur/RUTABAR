@@ -799,3 +799,41 @@
   .cotizador2__progreso li { font-size: 0.72rem; }
 }
 .pack-lista__icono--ilustrado img { inline-size: 100%; block-size: 100%; border-radius: 8px; object-fit: cover; }
+
+/* --- Galería de eventos reales --------------------------------------------- */
+
+.galeria-eventos__lista {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(13rem, 22%);
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0 var(--gutter) 0.75rem;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--gutter);
+  scrollbar-width: thin;
+}
+
+.galeria-eventos__pieza {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: var(--radio-suave);
+  background: var(--tinta);
+  scroll-snap-align: start;
+}
+
+.galeria-eventos__pieza img,
+.galeria-eventos__pieza video {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 47.99rem) {
+  .galeria-eventos__lista { grid-auto-columns: 62%; }
+}

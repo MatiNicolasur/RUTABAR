@@ -170,6 +170,8 @@ export type Servicio = {
   incluye: string[]
   imagen: string
   imagenAlt: string
+  /** Encuadre de la foto (object-position), para fotos verticales en tarjetas horizontales. */
+  imagenPosicion?: string
   /** Tragos ilustrados que reemplazan la foto mientras no haya una propia que calce con el estilo. */
   ilustracion?: string[]
   temporada?: 'verano' | 'invierno'
@@ -212,7 +214,7 @@ export const SERVICIOS: Servicio[] = [
     tragos: ['piscola', 'pisco-sour', 'mango-sour', 'terremoto', 'borgona', 'schop'],
     mocktailsAElegir: { cantidad: 2, de: MOCKTAILS_BASE },
     incluye: ['coca-cola', 'sprite', 'agua'],
-    imagen: '/tragos/pisco-sour.webp', imagenAlt: 'Pisco Sour servido en copa sour',
+    imagen: '/eventos/limones-copas.jpg', imagenAlt: 'Limones recién cortados junto a una fila de copas en la barra', imagenPosicion: '50% 66%',
   },
   {
     id: 'ruta-clasica', slug: 'ruta-clasica', tipo: 'pack', nombre: 'Ruta Clásica',
@@ -260,7 +262,7 @@ export const SERVICIOS: Servicio[] = [
     tragos: ['old-fashioned', 'manhattan', 'negroni', 'boulevardier', 'tequilazo', 'fernet-coca-cola'],
     mocktailsAElegir: { cantidad: 2, de: MOCKTAILS_BASE },
     incluye: ['coca-cola', 'sprite', 'agua'],
-    imagen: '/tragos/tequilazo.webp', imagenAlt: 'Shot de tequila con sal y limón',
+    imagen: '/eventos/servicio-fuerte.jpg', imagenAlt: 'Bartender sirviendo whisky en vasos de cristal tallado', imagenPosicion: '50% 55%',
   },
   {
     id: 'ruta-barista', slug: 'ruta-barista', tipo: 'pack', nombre: 'Ruta Barista',
