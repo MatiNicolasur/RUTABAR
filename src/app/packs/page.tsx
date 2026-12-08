@@ -5,7 +5,7 @@ import { metadataPagina } from '@/lib/seo'
 
 export const metadata = metadataPagina(
   'Packs de barra libre',
-  'Packs de barra libre por estilo: chilena, clásica, verano, spritz, invierno, fuerte y barista. Más los servicios Esencial, Full y Zero. Precio al instante.',
+  'Packs de barra libre por estilo: chilena, clásica, verano, spritz, invierno, fuerte y barista. Más los servicios Esencial, Full y Zero. Cotiza en un minuto.',
   '/packs',
 )
 

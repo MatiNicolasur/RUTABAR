@@ -28,7 +28,7 @@ export default function PaginaServicios() {
             <h1>La barra va a tu evento.</h1>
             <p className="lead">Llevamos una barra móvil, preparamos los tragos y atendemos a tus invitados. Durante las horas contratadas, la carta que elijas es barra libre.</p>
             <div className="servicios-hero__acciones">
-              <Link className="boton boton--claro" href="/cotizar">Ver mi precio</Link>
+              <Link className="boton boton--claro" href="/cotizar">Cotizar mi evento</Link>
               <Link className="servicios-hero__enlace" href="#modalidades">Ver servicios y packs <span aria-hidden="true">↓</span></Link>
             </div>
           </div>

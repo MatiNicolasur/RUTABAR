@@ -21,7 +21,7 @@ export function PacksTematicos({ titulo = 'Packs por estilo', limite }: { titulo
         {limite && packs.length > limite ? (
           <p className="packs-tematicos__mas"><Link className="boton boton--fantasma" href="/packs">Ver los {packs.length} packs</Link></p>
         ) : null}
-        <p className="nota-pie">Precios por persona con IVA para {PRECIOS.personasReferencia} invitados y {PRECIOS.horasReferencia} horas. El cotizador calcula tu total exacto.</p>
+        <p className="nota-pie">Precios por persona con IVA para {PRECIOS.personasReferencia} invitados y {PRECIOS.horasReferencia} horas. Cotiza y te enviamos el total exacto por correo.</p>
       </div>
     </section>
   )

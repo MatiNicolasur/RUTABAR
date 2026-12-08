@@ -85,7 +85,7 @@ export function Recomendador() {
           <p className="h3">{sugerido.nombre}</p>
           <p>{sugerido.bajada}. Desde {clp(precioReferencia(sugerido))} por persona.{extraBarista ? ' Para la sobremesa, pregúntanos por Ruta Barista.' : ''}</p>
           <div className="pack-cabecera__acciones">
-            <Link className="boton" href={`/cotizar?servicio=${sugerido.id}`}>Ver mi precio</Link>
+            <Link className="boton" href={`/cotizar?servicio=${sugerido.id}`}>Cotizar este pack</Link>
             <Link className="boton boton--fantasma" href={`/packs/${sugerido.slug}`}>Ver qué incluye</Link>
           </div>
         </div>

@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 import { GOOGLE_ADS_ID, META_PIXEL_ID, guardarOrigen, medirWhatsApp } from '@/lib/medicion'
 
-const GOOGLE_ANALYTICS_ID = 'G-WM1J2FQE7P'
+const GOOGLE_ANALYTICS_ID = process.env.NEXT_PUBLIC_GA_ID || 'G-WM1J2FQE7P'
 
 /**
  * Carga GA4 (+ Google Ads si hay ID) y el píxel de Meta (si hay ID), guarda el
@@ -54,7 +54,7 @@ export function Analitica() {
           window.gtag = gtag;
           gtag('js', new Date());
           gtag('config', '${GOOGLE_ANALYTICS_ID}');
-          ${GOOGLE_ADS_ID ? `gtag('config', '${GOOGLE_ADS_ID}');` : ''}
+          ${GOOGLE_ADS_ID ? `gtag('config', '${GOOGLE_ADS_ID}', { allow_enhanced_conversions: true });` : ''}
         `}
       </Script>
       {META_PIXEL_ID ? (

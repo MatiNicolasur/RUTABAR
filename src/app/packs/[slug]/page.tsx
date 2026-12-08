@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { ArteServicio } from '@/components/ArteServicio'
 import { CotizacionForm } from '@/components/CotizacionForm'
 import { Icono } from '@/components/Icono'
+import Image from 'next/image'
 import { IlustracionTrago } from '@/components/IlustracionTrago'
 import { ILUSTRACIONES } from '@/data/ilustraciones'
 import { TarjetaServicio } from '@/components/TarjetaServicio'
@@ -54,7 +55,7 @@ export default async function PaginaPack({ params }: { params: Promise<Parametro
               <span>por persona · IVA incluido</span>
             </p>
             <div className="pack-cabecera__acciones">
-              <Link className="boton boton--claro" href="#cotizar">Ver mi precio exacto</Link>
+              <Link className="boton boton--claro" href="#cotizar">Cotizar este pack</Link>
             </div>
           </div>
           <div className="pack-cabecera__foto">
@@ -72,7 +73,7 @@ export default async function PaginaPack({ params }: { params: Promise<Parametro
           <ul className="pack-lista">
             {tragos.map((trago) => (
               <li key={trago.id}>
-                <span className="pack-lista__icono pack-lista__icono--ilustrado" aria-hidden="true"><IlustracionTrago receta={ILUSTRACIONES[trago.id]} /></span>
+                <span className="pack-lista__icono pack-lista__icono--ilustrado" aria-hidden="true">{trago.imagen ? <Image src={trago.imagen} alt="" width={48} height={60} sizes="48px" /> : <IlustracionTrago receta={ILUSTRACIONES[trago.id]} />}</span>
                 <div><strong>{trago.nombre}</strong><span>{trago.descripcion}</span></div>
               </li>
             ))}
@@ -98,8 +99,8 @@ export default async function PaginaPack({ params }: { params: Promise<Parametro
         <div className="lienzo">
           <div className="seccion__encabezado">
             <p className="micro">Cotizar</p>
-            <h2 className="h2" id="titulo-cotizar-pack">Tu precio en 30 segundos</h2>
-            <p className="lead">Ajusta invitados y horas. El total incluye IVA, traslado en Santiago, montaje y bartenders.</p>
+            <h2 className="h2" id="titulo-cotizar-pack">Cotiza este pack</h2>
+            <p className="lead">Cuéntanos de tu evento y te enviamos el precio final al correo. Incluye IVA, traslado en Santiago, montaje y bartenders.</p>
           </div>
           <CotizacionForm servicioInicial={servicio.id} enfocado />
         </div>

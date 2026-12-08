@@ -16,16 +16,14 @@ import {
   esDuracion,
   opcionesServicio,
   packsPorTemporada,
-  precioReferencia,
   resumenServicio,
   servicioPorId,
   sugerenciaFull,
   type Duracion,
   type Servicio,
 } from '@/data/oferta'
-import { clp } from '@/lib/formato'
 import { ArteServicio } from './ArteServicio'
-import { leerOrigen, medirInicioCotizador, medirLead, medirPrecioVisto, medirWhatsApp, nuevoEventoId } from '@/lib/medicion'
+import { leerOrigen, medirInicioCotizador, medirLead, medirPasoCotizador, medirWhatsApp, nuevoEventoId } from '@/lib/medicion'
 import { SITIO } from '@/lib/seo'
 
 type Props = {
@@ -65,7 +63,7 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
   const [tragosElegidos, setTragosElegidos] = useState<string[]>(
     () => (tragosIniciales ?? []).filter((id) => ELEGIBLES_A_MEDIDA.some((trago) => trago.id === id)).slice(0, MAX_TRAGOS_A_MEDIDA),
   )
-  const [paso, setPaso] = useState<1 | 2>(1)
+  const [paso, setPaso] = useState<1 | 2 | 3>(1)
   const [nombre, setNombre] = useState('')
   const [correo, setCorreo] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
@@ -98,14 +96,6 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
     medirInicioCotizador({ servicio: servicio.nombre })
   }
 
-  // El precio se mide una vez que la persona lo ajustó (no al cargar la página).
-  const precioMedido = useRef(false)
-  useEffect(() => {
-    if (!interactuo.current || precioMedido.current || !precio) return
-    precioMedido.current = true
-    medirPrecioVisto({ servicio: servicio.nombre, valor: precio.total })
-  }, [precio, servicio.nombre])
-
   function elegirServicio(id: string) {
     marcarInteraccion()
     setServicioId(id)
@@ -134,12 +124,11 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
   }
 
   const mensajeWhatsApp = [
-    'Hola, quiero reservar una barra libre RUTABAR.',
+    'Hola, quiero cotizar una barra libre RUTABAR.',
     '',
     `Servicio: ${servicio.nombre} (${duracion} horas)`,
     esMedida && tragosElegidos.length ? `Tragos: ${resumenServicio(servicio, tragosElegidos)}` : '',
     `Invitados: ${asistentesValidos ? numeroAsistentes : '—'}`,
-    precio ? `Precio web: ${clp(precio.total)} (${clp(precio.porPersona)} por persona, IVA incluido)` : '',
     fecha ? `Fecha: ${fecha.split('-').reverse().join('/')}` : 'Fecha: por confirmar',
     ciudadFinal ? `Comuna: ${ciudadFinal}` : '',
     nombre.trim() ? `Nombre: ${nombre.trim()}` : '',
@@ -147,18 +136,22 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
   const numeroWhatsApp = SITIO.telefono.replace(/\D/g, '')
   const enlaceWhatsApp = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(mensajeWhatsApp)}`
 
-  function continuar() {
-    if (!asistentesValidos) {
-      setError(`Elige entre ${PRECIOS.asistentesMin} y ${PRECIOS.asistentesMax} invitados.`)
-      return
-    }
-    if (!medidaLista) {
-      setError(`Elige al menos ${MIN_TRAGOS_A_MEDIDA} tragos para tu ruta a medida.`)
-      return
-    }
+  function irAPaso(siguiente: 1 | 2 | 3) {
     setError('')
-    setPaso(2)
+    setPaso(siguiente)
+    medirPasoCotizador({ servicio: servicio.nombre, paso: String(siguiente) })
     requestAnimationFrame(() => flujoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+
+  function continuar() {
+    marcarInteraccion()
+    if (paso === 1) {
+      if (!medidaLista) return setError(`Elige al menos ${MIN_TRAGOS_A_MEDIDA} tragos para tu ruta a medida.`)
+      return irAPaso(2)
+    }
+    if (!asistentesValidos) return setError(`Elige entre ${PRECIOS.asistentesMin} y ${PRECIOS.asistentesMax} invitados.`)
+    if (fecha && fechaMinima && fecha < fechaMinima) return setError('La fecha no puede ser anterior a hoy.')
+    irAPaso(3)
   }
 
   async function enviar() {
@@ -196,7 +189,7 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
         setError(resultado?.error ?? 'No pudimos enviar la cotización. Inténtalo otra vez o escríbenos por WhatsApp.')
         return
       }
-      medirLead({ servicio: servicio.nombre, valor: resultado?.total ?? precio?.total, eventoId })
+      medirLead({ servicio: servicio.nombre, valor: resultado?.total ?? precio?.total, eventoId, correo: correo.trim(), telefono: whatsapp.trim() })
       setEnviado(true)
     } catch {
       setError('No pudimos conectar con el servicio de correo. Inténtalo otra vez o escríbenos por WhatsApp.')
@@ -212,10 +205,10 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
       target="_blank"
       rel="noopener noreferrer"
       data-medido="propio"
-      onClick={() => medirWhatsApp({ servicio: servicio.nombre, valor: precio?.total, paso: ubicacion })}
+      onClick={() => medirWhatsApp({ servicio: servicio.nombre, paso: ubicacion })}
     >
       <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 3.5a12.1 12.1 0 0 0-10.4 18.3L4 28l6.4-1.7A12.1 12.1 0 1 0 16 3.5Z" /></svg>
-      <span className="texto-largo">Reservar por WhatsApp</span><span className="texto-corto">WhatsApp</span>
+      <span className="texto-largo">Hablar por WhatsApp</span><span className="texto-corto">WhatsApp</span>
     </a>
   )
 
@@ -243,10 +236,10 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
           <div className="cotizacion-flujo__exito-contenido">
             <h2 className="h2" id="cotizacion-enviada-titulo">¡Cotización enviada!</h2>
             <p className="lead">{`Gracias, ${nombre.trim()}. Te enviamos el PDF con el precio y la carta a ${correo.trim()}. Si no aparece, revisa la carpeta de spam.`}</p>
-            <p>¿Quieres asegurar la fecha ya? Escríbenos y la revisamos al tiro.</p>
+            <p>Te vamos a contactar para confirmar la fecha. Si quieres asegurarla ya, escríbenos.</p>
             <div className="cotizador2__acciones">
               {botonWhatsApp('exito')}
-              <button className="boton boton--fantasma" type="button" onClick={() => { setEnviado(false); setPaso(1) }}>Cotizar otro evento</button>
+              <button className="boton boton--fantasma" type="button" onClick={() => { setEnviado(false); setPaso(1); interactuo.current = false }}>Cotizar otro evento</button>
             </div>
           </div>
         </section>
@@ -270,148 +263,129 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
           <strong>{opcion.nombre}</strong>
           <span>{opcion.tipo === 'medida' ? 'Elige 4 a 8 tragos' : `${opcionesServicio(opcion)} opciones · ${opcion.bajada}`}</span>
         </span>
-        <span className="cotizador2__opcion-precio">
-          {opcion.tipo === 'medida' ? 'desde' : ''} {clp(opcion.tipo === 'medida' ? precioReferencia(opcion, ['piscola']) : precioReferencia(opcion))}
-          <small>p/p</small>
-        </span>
       </button>
     )
   }
 
+  const resumenFecha = fecha ? fecha.split('-').reverse().join('/') : 'Por confirmar'
+  const pasos = ['Tu barra', 'Tu evento', 'Tus datos']
+
   return (
     <div className="cotizador2" ref={flujoRef}>
       <div className="cotizador2__principal">
+        <ol className="cotizador2__progreso" aria-label="Pasos de la cotización">
+          {pasos.map((nombrePaso, indice) => (
+            <li key={nombrePaso} className={indice + 1 === paso ? 'activo' : indice + 1 < paso ? 'hecho' : undefined} aria-current={indice + 1 === paso ? 'step' : undefined}>
+              <span>{indice + 1}</span>{nombrePaso}
+            </li>
+          ))}
+        </ol>
+
         {paso === 1 ? (
-          <>
-            <section className="cotizador2__bloque" aria-labelledby="cotizador-servicio">
-              <div className="cotizador2__titulo">
-                <span className="cotizador2__numero">1</span>
-                <h2 className="h3" id="cotizador-servicio">Elige tu barra</h2>
+          <section className="cotizador2__bloque" aria-labelledby="cotizador-servicio">
+            <h2 className="h3" id="cotizador-servicio">Elige tu barra</h2>
+            {verTodos ? (
+              <div className="cotizador2__grupos">
+                <div role="radiogroup" aria-label="Servicios base" className="cotizador2__grupo">
+                  <p className="micro">Servicios base</p>
+                  {SERVICIOS_BASE.map(tarjetaServicio)}
+                </div>
+                <div role="radiogroup" aria-label="Packs por estilo" className="cotizador2__grupo">
+                  <p className="micro">Packs por estilo</p>
+                  {packs.map(tarjetaServicio)}
+                </div>
+                <div role="radiogroup" aria-label="A tu medida" className="cotizador2__grupo">
+                  <p className="micro">A tu medida</p>
+                  {tarjetaServicio(SERVICIO_A_MEDIDA)}
+                </div>
               </div>
-              {verTodos ? (
-                <div className="cotizador2__grupos">
-                  <div role="radiogroup" aria-label="Servicios base" className="cotizador2__grupo">
-                    <p className="micro">Servicios base</p>
-                    {SERVICIOS_BASE.map(tarjetaServicio)}
-                  </div>
-                  <div role="radiogroup" aria-label="Packs por estilo" className="cotizador2__grupo">
-                    <p className="micro">Packs por estilo</p>
-                    {packs.map(tarjetaServicio)}
-                  </div>
-                  <div role="radiogroup" aria-label="A tu medida" className="cotizador2__grupo">
-                    <p className="micro">A tu medida</p>
-                    {tarjetaServicio(SERVICIO_A_MEDIDA)}
-                  </div>
-                </div>
-              ) : (
-                <div className="cotizador2__grupo" role="radiogroup" aria-label="Servicio elegido">
-                  {tarjetaServicio(servicio)}
-                  <button type="button" className="cotizador2__cambiar" onClick={() => setVerTodos(true)}>Ver otros servicios y packs</button>
-                </div>
-              )}
+            ) : (
+              <div className="cotizador2__grupo" role="radiogroup" aria-label="Servicio elegido">
+                {tarjetaServicio(servicio)}
+                <button type="button" className="cotizador2__cambiar" onClick={() => setVerTodos(true)}>Ver otros servicios y packs</button>
+              </div>
+            )}
 
-              {esMedida ? (
-                <fieldset className="cotizador2__medida">
-                  <legend>
-                    Elige de {MIN_TRAGOS_A_MEDIDA} a {MAX_TRAGOS_A_MEDIDA} tragos <span>({tragosElegidos.length}/{MAX_TRAGOS_A_MEDIDA})</span>
-                  </legend>
-                  {ORDEN_ESTILOS.filter((estilo) => ELEGIBLES_A_MEDIDA.some((trago) => trago.estilo === estilo)).map((estilo) => (
-                    <div className="cotizador2__medida-estilo" key={estilo}>
-                      <p>{ESTILOS[estilo].nombre}</p>
-                      <div className="cotizador2__chips">
-                        {ELEGIBLES_A_MEDIDA.filter((trago) => trago.estilo === estilo).map((trago) => {
-                          const elegido = tragosElegidos.includes(trago.id)
-                          const lleno = !elegido && tragosElegidos.length >= MAX_TRAGOS_A_MEDIDA
-                          return (
-                            <button
-                              type="button"
-                              key={trago.id}
-                              className={elegido ? 'cotizador2__chip cotizador2__chip--activo' : 'cotizador2__chip'}
-                              aria-pressed={elegido}
-                              disabled={lleno}
-                              onClick={() => alternarTrago(trago.id)}
-                            >
-                              {trago.nombre}
-                            </button>
-                          )
-                        })}
-                      </div>
+            {esMedida ? (
+              <fieldset className="cotizador2__medida">
+                <legend>
+                  Elige de {MIN_TRAGOS_A_MEDIDA} a {MAX_TRAGOS_A_MEDIDA} tragos <span>({tragosElegidos.length}/{MAX_TRAGOS_A_MEDIDA})</span>
+                </legend>
+                {ORDEN_ESTILOS.filter((estilo) => ELEGIBLES_A_MEDIDA.some((trago) => trago.estilo === estilo)).map((estilo) => (
+                  <div className="cotizador2__medida-estilo" key={estilo}>
+                    <p>{ESTILOS[estilo].nombre}</p>
+                    <div className="cotizador2__chips">
+                      {ELEGIBLES_A_MEDIDA.filter((trago) => trago.estilo === estilo).map((trago) => {
+                        const elegido = tragosElegidos.includes(trago.id)
+                        const lleno = !elegido && tragosElegidos.length >= MAX_TRAGOS_A_MEDIDA
+                        return (
+                          <button
+                            type="button"
+                            key={trago.id}
+                            className={elegido ? 'cotizador2__chip cotizador2__chip--activo' : 'cotizador2__chip'}
+                            aria-pressed={elegido}
+                            disabled={lleno}
+                            onClick={() => alternarTrago(trago.id)}
+                          >
+                            {trago.nombre}
+                          </button>
+                        )
+                      })}
                     </div>
-                  ))}
-                  {alternativaFull ? (
-                    <p className="cotizador2__aviso">
-                      Todos tus tragos están en Ruta Full, que trae {opcionesServicio(alternativaFull)} opciones por un precio igual o menor.{' '}
-                      <button type="button" className="enlace" onClick={() => elegirServicio(alternativaFull.id)}>Cambiar a Ruta Full</button>
-                    </p>
-                  ) : null}
-                </fieldset>
-              ) : (
-                <p className="cotizador2__incluye"><strong>Incluye:</strong> {resumenServicio(servicio)}.</p>
-              )}
-            </section>
+                  </div>
+                ))}
+                {alternativaFull ? (
+                  <p className="cotizador2__aviso">
+                    Todos tus tragos están en Ruta Full, que trae {opcionesServicio(alternativaFull)} opciones y te sale igual o más conveniente.{' '}
+                    <button type="button" className="enlace" onClick={() => elegirServicio(alternativaFull.id)}>Cambiar a Ruta Full</button>
+                  </p>
+                ) : null}
+              </fieldset>
+            ) : (
+              <p className="cotizador2__incluye"><strong>Incluye:</strong> {resumenServicio(servicio)}.</p>
+            )}
+          </section>
+        ) : null}
 
-            <section className="cotizador2__bloque" aria-labelledby="cotizador-evento">
-              <div className="cotizador2__titulo">
-                <span className="cotizador2__numero">2</span>
-                <h2 className="h3" id="cotizador-evento">Invitados y horas</h2>
-              </div>
-              <div className="cotizador2__controles">
-                <div className="cotizador2__control">
-                  <label htmlFor="cotizador-invitados">Invitados</label>
-                  <div className="cotizador2__stepper">
-                    <button type="button" aria-label="Restar 5 invitados" onClick={() => cambiarAsistentes((asistentesValidos ? numeroAsistentes : PRECIOS.personasReferencia) - 5)}>−</button>
-                    <input
-                      id="cotizador-invitados"
-                      type="number"
-                      inputMode="numeric"
-                      min={PRECIOS.asistentesMin}
-                      max={PRECIOS.asistentesMax}
-                      value={asistentes}
-                      onChange={(evento) => { marcarInteraccion(); setAsistentes(evento.target.value); setError('') }}
-                      onBlur={() => { if (asistentes && !asistentesValidos) cambiarAsistentes(Math.round(numeroAsistentes) || PRECIOS.personasReferencia) }}
-                    />
-                    <button type="button" aria-label="Sumar 5 invitados" onClick={() => cambiarAsistentes((asistentesValidos ? numeroAsistentes : PRECIOS.personasReferencia) + 5)}>+</button>
-                  </div>
-                  <small>Entre {PRECIOS.asistentesMin} y {PRECIOS.asistentesMax}</small>
+        {paso === 2 ? (
+          <section className="cotizador2__bloque" aria-labelledby="cotizador-evento">
+            <h2 className="h3" id="cotizador-evento">Cuéntanos de tu evento</h2>
+            <div className="cotizador2__controles">
+              <div className="cotizador2__control">
+                <label htmlFor="cotizador-invitados">Invitados</label>
+                <div className="cotizador2__stepper">
+                  <button type="button" aria-label="Restar 5 invitados" onClick={() => cambiarAsistentes((asistentesValidos ? numeroAsistentes : PRECIOS.personasReferencia) - 5)}>−</button>
+                  <input
+                    id="cotizador-invitados"
+                    type="number"
+                    inputMode="numeric"
+                    min={PRECIOS.asistentesMin}
+                    max={PRECIOS.asistentesMax}
+                    value={asistentes}
+                    onChange={(evento) => { marcarInteraccion(); setAsistentes(evento.target.value); setError('') }}
+                    onBlur={() => { if (asistentes && !asistentesValidos) cambiarAsistentes(Math.round(numeroAsistentes) || PRECIOS.personasReferencia) }}
+                  />
+                  <button type="button" aria-label="Sumar 5 invitados" onClick={() => cambiarAsistentes((asistentesValidos ? numeroAsistentes : PRECIOS.personasReferencia) + 5)}>+</button>
                 </div>
-                <div className="cotizador2__control">
-                  <span id="cotizador-horas">Horas de barra libre</span>
-                  <div className="cotizador2__stepper" role="group" aria-labelledby="cotizador-horas">
-                    <button type="button" aria-label="Restar una hora" onClick={() => cambiarDuracion(-1)} disabled={duracion <= DURACION_MIN}>−</button>
-                    <output aria-live="polite">{duracion} h</output>
-                    <button type="button" aria-label="Sumar una hora" onClick={() => cambiarDuracion(1)} disabled={duracion >= DURACION_MAX}>+</button>
-                  </div>
-                  <small>Entre {DURACION_MIN} y {DURACION_MAX} horas</small>
-                </div>
+                <small>Entre {PRECIOS.asistentesMin} y {PRECIOS.asistentesMax}</small>
               </div>
-            </section>
-          </>
-        ) : (
-          <section className="cotizador2__bloque" aria-labelledby="cotizador-datos">
-            <div className="cotizador2__titulo">
-              <span className="cotizador2__numero">3</span>
-              <h2 className="h3" id="cotizador-datos">¿A dónde te enviamos el PDF?</h2>
+              <div className="cotizador2__control">
+                <span id="cotizador-horas">Horas de barra libre</span>
+                <div className="cotizador2__stepper" role="group" aria-labelledby="cotizador-horas">
+                  <button type="button" aria-label="Restar una hora" onClick={() => cambiarDuracion(-1)} disabled={duracion <= DURACION_MIN}>−</button>
+                  <output aria-live="polite">{duracion} h</output>
+                  <button type="button" aria-label="Sumar una hora" onClick={() => cambiarDuracion(1)} disabled={duracion >= DURACION_MAX}>+</button>
+                </div>
+                <small>Entre {DURACION_MIN} y {DURACION_MAX} horas</small>
+              </div>
             </div>
-            <p className="cotizador2__nota">Te llega al tiro con el precio, la carta y las condiciones. Fecha y comuna son opcionales.</p>
             <div className="cotizador2__campos">
               <label className="campo">
-                <span className="campo__label">Nombre</span>
-                <input className="campo__input" value={nombre} onChange={(evento) => setNombre(evento.target.value)} autoComplete="name" required />
-              </label>
-              <label className="campo">
-                <span className="campo__label">Correo</span>
-                <input className="campo__input" type="email" value={correo} onChange={(evento) => setCorreo(evento.target.value)} autoComplete="email" inputMode="email" placeholder="tu@correo.cl" required />
-              </label>
-              <label className="campo">
-                <span className="campo__label">WhatsApp <span className="campo__opcional">Opcional</span></span>
-                <input className="campo__input" type="tel" value={whatsapp} onChange={(evento) => setWhatsapp(evento.target.value)} autoComplete="tel" inputMode="tel" placeholder="+56 9 1234 5678" />
-              </label>
-              <label className="campo">
-                <span className="campo__label">Fecha del evento <span className="campo__opcional">Opcional</span></span>
+                <span className="campo__label">Fecha del evento <span className="campo__opcional">Si ya la tienes</span></span>
                 <input className="campo__input" type="date" lang="es-CL" min={fechaMinima || undefined} value={fecha} onChange={(evento) => setFecha(evento.target.value)} />
               </label>
               <label className="campo">
-                <span className="campo__label">Comuna <span className="campo__opcional">Opcional</span></span>
+                <span className="campo__label">Comuna <span className="campo__opcional">Si ya la tienes</span></span>
                 <select className="campo__input" value={ciudad} onChange={(evento) => setCiudad(evento.target.value)} autoComplete="address-level2">
                   <option value="">Por confirmar</option>
                   {COMUNAS_POR_PROVINCIA.map((grupo) => (
@@ -429,40 +403,56 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
                 </label>
               ) : null}
             </div>
+          </section>
+        ) : null}
+
+        {paso === 3 ? (
+          <section className="cotizador2__bloque" aria-labelledby="cotizador-datos">
+            <h2 className="h3" id="cotizador-datos">¿A quién le enviamos la cotización?</h2>
+            <p className="cotizador2__nota">Te llega por correo en minutos: precio final con IVA, carta en PDF y condiciones.</p>
+            <div className="cotizador2__campos">
+              <label className="campo">
+                <span className="campo__label">Nombre</span>
+                <input className="campo__input" value={nombre} onChange={(evento) => setNombre(evento.target.value)} autoComplete="name" required />
+              </label>
+              <label className="campo">
+                <span className="campo__label">Correo</span>
+                <input className="campo__input" type="email" value={correo} onChange={(evento) => setCorreo(evento.target.value)} autoComplete="email" inputMode="email" placeholder="tu@correo.cl" required />
+              </label>
+              <label className="campo">
+                <span className="campo__label">WhatsApp <span className="campo__opcional">Para coordinar más rápido</span></span>
+                <input className="campo__input" type="tel" value={whatsapp} onChange={(evento) => setWhatsapp(evento.target.value)} autoComplete="tel" inputMode="tel" placeholder="+56 9 1234 5678" />
+              </label>
+            </div>
             <label className="cotizacion-flujo__beneficio">
               <input type="checkbox" checked={solicitaCartaDigital} onChange={(evento) => setSolicitaCartaDigital(evento.target.checked)} />
               <span><strong>Quiero la carta digital con mi branding.</strong> Sin costo, con al menos 5 días de anticipación.</span>
             </label>
           </section>
-        )}
+        ) : null}
       </div>
 
-      <aside className="cotizador2__resumen" aria-labelledby="cotizador-precio" aria-live="polite">
-        <p className="micro" id="cotizador-precio">Tu precio</p>
-        <p className="cotizador2__servicio">{servicio.nombre} · {duracion} h · {asistentesValidos ? numeroAsistentes : '—'} invitados</p>
-        {precio ? (
-          <>
-            <p className="cotizador2__total">{clp(precio.total)}</p>
-            <p className="cotizador2__por-persona">{clp(precio.porPersona)} por persona · IVA incluido</p>
-          </>
-        ) : (
-          <p className="cotizador2__por-persona">{esMedida && !medidaLista ? `Elige al menos ${MIN_TRAGOS_A_MEDIDA} tragos para ver el precio.` : 'Indica la cantidad de invitados para ver el precio.'}</p>
-        )}
+      <aside className="cotizador2__resumen" aria-labelledby="cotizador-resumen">
+        <p className="micro" id="cotizador-resumen">Tu cotización</p>
+        <p className="cotizador2__elegido">{servicio.nombre}</p>
+        <p className="cotizador2__servicio">
+          {paso === 1 ? `${opcionesServicio(servicio, tragosElegidos)} opciones · ${servicio.bajada}` : `${asistentesValidos ? numeroAsistentes : '—'} invitados · ${duracion} h · ${resumenFecha}`}
+        </p>
         <ul className="cotizador2__garantias">
           <li>Barra libre las {duracion} horas</li>
           <li>Bartenders, barra, cristalería, hielo e insumos</li>
           <li>Traslado en Santiago, montaje y desmontaje</li>
-          <li>Reserva con 50%, saldo el día del evento</li>
+          <li>Precio final con IVA y PDF a tu correo</li>
         </ul>
         {error ? <p className="cotizacion-flujo__error" role="alert">{error}</p> : null}
         <div className="cotizador2__acciones">
-          {paso === 1 ? (
-            <button className="boton" type="button" onClick={continuar}><span className="texto-largo">Recibir cotización en PDF</span><span className="texto-corto">Recibir PDF</span></button>
+          {paso < 3 ? (
+            <button className="boton" type="button" onClick={continuar}>Continuar</button>
           ) : (
-            <button className="boton" type="button" onClick={enviar} disabled={enviando}>{enviando ? 'Enviando…' : <><span className="texto-largo">Enviar cotización a mi correo</span><span className="texto-corto">Enviar PDF</span></>}</button>
+            <button className="boton" type="button" onClick={enviar} disabled={enviando}>{enviando ? 'Enviando…' : <><span className="texto-largo">Recibir mi cotización</span><span className="texto-corto">Recibir cotización</span></>}</button>
           )}
-          {botonWhatsApp(paso === 1 ? 'paso-1' : 'paso-2')}
-          {paso === 2 ? <button className="cotizador2__cambiar" type="button" onClick={() => { setPaso(1); setError('') }}>← Cambiar servicio, invitados u horas</button> : null}
+          {botonWhatsApp(`paso-${paso}`)}
+          {paso > 1 ? <button className="cotizador2__cambiar" type="button" onClick={() => irAPaso((paso - 1) as 1 | 2)}>← Volver</button> : null}
         </div>
       </aside>
     </div>

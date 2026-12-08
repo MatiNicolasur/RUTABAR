@@ -30,7 +30,7 @@ const PREGUNTAS: Pregunta[] = [
   {
     pregunta: '¿Cómo se calcula el precio?',
     respuesta:
-      'Un cargo base cubre traslado en Santiago, montaje y los primeros bartenders; a eso se suma un valor por persona según la carta, y el total se ajusta por las horas de barra libre. El mínimo es de 20 invitados. En el cotizador ves el total con IVA al instante.',
+      'Un cargo base cubre traslado en Santiago, montaje y los primeros bartenders; a eso se suma un valor por persona según la carta, y el total se ajusta por las horas de barra libre. El mínimo es de 20 invitados. Cotizas en un minuto y te llega el total con IVA por correo.',
   },
   {
     pregunta: '¿Puedo poner yo el alcohol?',

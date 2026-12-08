@@ -23,7 +23,7 @@ export default function PaginaCarta() {
         <div className="lienzo">
           <CartaInteractiva />
           <div className="carta-cta">
-            <p><strong>¿Ya sabes qué quieres servir?</strong> Elige tus tragos y mira el precio al instante.</p>
+            <p><strong>¿Ya sabes qué quieres servir?</strong> Elige tus tragos y te enviamos la cotización.</p>
             <div className="pack-cabecera__acciones">
               <Link className="boton boton--claro" href="/cotizar?servicio=a-tu-medida">Armar mi carta</Link>
               <Link className="boton boton--fantasma" href="/packs">Ver packs</Link>

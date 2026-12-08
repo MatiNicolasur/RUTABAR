@@ -7,7 +7,7 @@ import { metadataPagina } from '@/lib/seo'
 
 export const metadata = metadataPagina(
   'Cotiza tu evento',
-  'Elige tu barra libre, indica invitados y horas, y mira el precio al instante. Recibe la cotización en PDF o reserva por WhatsApp.',
+  'Elige tu barra libre, indica invitados y horas, y recibe en minutos la cotización con el precio final en tu correo.',
   '/cotizar',
 )
 
@@ -36,8 +36,8 @@ export default async function PaginaCotizar({
       <header className="pagina-cabecera pagina-cabecera--compacta">
         <div className="lienzo pagina-cabecera__interior">
           <p className="micro">Cotizar</p>
-          <h1>Tu precio en 30 segundos.</h1>
-          <p className="lead">Elige tu barra, indica invitados y horas, y mira el total al instante. Después recibe el PDF por correo o reserva por WhatsApp.</p>
+          <h1>Cotiza en un minuto.</h1>
+          <p className="lead">Elige tu barra, cuéntanos de tu evento y te enviamos al correo el precio final con IVA, la carta en PDF y las condiciones.</p>
         </div>
       </header>
 

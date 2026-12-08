@@ -57,7 +57,7 @@ export function nuevoEventoId(): string {
   }
 }
 
-type Detalle = { servicio?: string; valor?: number; eventoId?: string; paso?: string }
+type Detalle = { servicio?: string; valor?: number; eventoId?: string; paso?: string; correo?: string; telefono?: string }
 
 function gtag(...args: unknown[]) {
   window.gtag?.(...args)
@@ -67,9 +67,30 @@ function fbq(...args: unknown[]) {
   window.fbq?.(...args)
 }
 
-/** Cotización enviada por correo: la conversión principal. */
-export function medirLead({ servicio, valor, eventoId }: Detalle) {
-  gtag('event', 'generate_lead', { currency: 'CLP', value: valor, servicio, metodo: 'correo' })
+/** Teléfono en formato internacional (+569...), como lo piden las conversiones mejoradas. */
+function telefonoE164(telefono?: string): string | undefined {
+  const digitos = telefono?.replace(/\D/g, '') ?? ''
+  if (digitos.length < 8) return undefined
+  if (digitos.startsWith('56')) return `+${digitos}`
+  if (digitos.length === 9 && digitos.startsWith('9')) return `+56${digitos}`
+  return `+${digitos}`
+}
+
+/**
+ * Cotización enviada por correo: la conversión principal.
+ * Envía a Google el correo y el teléfono (el tag los cifra con SHA-256 antes de
+ * enviarlos) para las conversiones mejoradas, el valor de la cotización para
+ * que las campañas aprendan qué eventos valen más, y el id del evento para no
+ * contar dos veces la misma cotización.
+ */
+export function medirLead({ servicio, valor, eventoId, correo, telefono }: Detalle) {
+  const datosUsuario = {
+    ...(correo ? { email: correo.trim().toLowerCase() } : {}),
+    ...(telefonoE164(telefono) ? { phone_number: telefonoE164(telefono) } : {}),
+    address: { country: 'CL' },
+  }
+  gtag('set', 'user_data', datosUsuario)
+  gtag('event', 'generate_lead', { currency: 'CLP', value: valor, servicio, metodo: 'correo', transaction_id: eventoId })
   if (GOOGLE_ADS_ID && ADS_ETIQUETA_LEAD) {
     gtag('event', 'conversion', { send_to: `${GOOGLE_ADS_ID}/${ADS_ETIQUETA_LEAD}`, value: valor, currency: 'CLP', transaction_id: eventoId })
   }
@@ -91,7 +112,8 @@ export function medirInicioCotizador({ servicio }: Detalle) {
   fbq('trackCustom', 'CotizadorInicio', { content_name: servicio })
 }
 
-export function medirPrecioVisto({ servicio, valor }: Detalle) {
-  gtag('event', 'cotizador_precio', { currency: 'CLP', value: valor, servicio })
-  fbq('track', 'ViewContent', { currency: 'CLP', value: valor, content_name: servicio })
+/** Avance en el cotizador (paso 2 = evento, paso 3 = datos): muestra dónde se cae el embudo. */
+export function medirPasoCotizador({ servicio, paso }: Detalle) {
+  gtag('event', 'cotizador_paso', { servicio, paso })
+  if (paso === '3') fbq('track', 'InitiateCheckout', { content_name: servicio })
 }

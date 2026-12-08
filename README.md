@@ -29,7 +29,7 @@ Copia `.env.example` a `.env.local` para desarrollo. En Vercel, configura estas 
 
 Para este sitio, configura `RESEND_FROM_EMAIL=RUTABAR <contacto@rutabar.cl>` y `RESEND_TO_EMAIL=contacto@rutabar.cl`. El dominio `rutabar.cl` debe figurar como verificado en Resend. Si Vercel todavía tiene valores de `barrabar.cl`, cámbialos: las variables de entorno tienen prioridad sobre los valores predeterminados del código.
 
-Al enviar el formulario de `/cotizar` (o el de cada página de pack), el servidor recalcula el precio con IVA, genera un PDF de una página con la carta ilustrada mediante íconos y las condiciones, envía el correo al cliente y un aviso interno al buzón comercial con el resumen, el origen de la visita y el mismo PDF. El precio se muestra en vivo en el formulario; el correo del cliente es obligatorio y la fecha y la comuna son opcionales. Los íconos y la tipografía de `public/carta-pdf/` se incluyen en la función de Vercel mediante `outputFileTracingIncludes`.
+Al enviar el formulario de `/cotizar` (o el de cada página de pack), el servidor recalcula el precio con IVA, genera un PDF de una página con la carta ilustrada mediante íconos y las condiciones, envía el correo al cliente y un aviso interno al buzón comercial con el resumen, el origen de la visita y el mismo PDF. El formulario tiene 3 pasos (barra, evento y datos) y no muestra el precio: el total llega solo por correo, para que cada cotización deje un contacto. El correo del cliente es obligatorio; WhatsApp, fecha y comuna son opcionales. Los íconos y la tipografía de `public/carta-pdf/` se incluyen en la función de Vercel mediante `outputFileTracingIncludes`.
 
 Para revisar sin enviar correos reales, ejecuta `npm run pdf:preview` y revisa los PDF de ejemplo de cada servicio en `output/pdf/`. Ejecuta `npm run test:cotizacion-email` para simular Resend y comprobar destinatarios, adjunto, precio y condiciones.
 
@@ -37,7 +37,8 @@ Para revisar sin enviar correos reales, ejecuta `npm run pdf:preview` y revisa l
 
 - `NEXT_PUBLIC_META_PIXEL_ID` y `META_CAPI_TOKEN`: activan el píxel de Meta y el envío del evento `Lead` desde el servidor (API de Conversiones). El navegador y el servidor usan el mismo `event_id`, así que Meta no cuenta dos veces.
 - `NEXT_PUBLIC_GOOGLE_ADS_ID`, `NEXT_PUBLIC_GOOGLE_ADS_LEAD_LABEL` y `NEXT_PUBLIC_GOOGLE_ADS_WHATSAPP_LABEL`: activan las conversiones de Google Ads.
-- GA4 recibe siempre `generate_lead`, `contacto_whatsapp`, `cotizador_inicio` y `cotizador_precio`. Marca `generate_lead` y `contacto_whatsapp` como eventos clave en GA4.
+- GA4 recibe siempre `generate_lead` (con el valor de la cotización), `contacto_whatsapp`, `cotizador_inicio` y `cotizador_paso`. Marca `generate_lead` y `contacto_whatsapp` como eventos clave en GA4.
+- Conversiones mejoradas de Google Ads: al enviar la cotización, el tag recibe el correo y el teléfono del cliente con `gtag('set', 'user_data', …)` y los cifra antes de enviarlos. Hay que activarlas en Google Ads (Objetivos → Configuración → Conversiones mejoradas → Google tag).
 - El sitio guarda los parámetros `utm_*`, `gclid` y `fbclid` de la primera visita y los incluye en el aviso interno de cada cotización.
 
 ## Oferta y precios

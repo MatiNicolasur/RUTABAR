@@ -39,15 +39,15 @@ export default function Home() {
         imagenRespaldo="/fotos/cocteles-speakeasy.jpg"
         imagenAlt="Cócteles en primer plano en una barra speakeasy iluminada en rojo, con personas conversando al fondo"
         lineas={['Servicio de barra móvil', 'a la puerta de tu evento']}
-        lead={`Barra libre con bartenders desde ${clp(desde)} por persona. Mira tu precio en 30 segundos.`}
-        accion={{ label: 'Ver mi precio', href: '/cotizar' }}
+        lead={`Barra libre con bartenders desde ${clp(desde)} por persona. Cotiza en un minuto.`}
+        accion={{ label: 'Cotizar mi evento', href: '/cotizar' }}
         accionSecundaria={{ label: 'Ver packs', href: '/packs' }}
         marca="rutabar"
         ubicacion={'Bar móvil en\nSantiago de Chile'}
       />
 
       <div className="franja-confianza" role="note">
-        <span><strong>Precio al instante</strong> en el cotizador</span>
+        <span><strong>Cotización en minutos</strong> a tu correo</span>
         <span>Bartenders, cristalería e insumos <strong>incluidos</strong></span>
         <span>Traslado en Santiago, montaje y desmontaje</span>
         <span>Reserva con <strong>50%</strong></span>
@@ -120,9 +120,9 @@ export default function Home() {
           ))}
         </div>
         <div className="lienzo cierre-visual__contenido">
-          <h2 className="h2" id="titulo-cierre">Mira tu precio en 30 segundos</h2>
+          <h2 className="h2" id="titulo-cierre">Cotiza en un minuto</h2>
           <div className="cierre__acciones">
-            <Link className="boton boton--claro" href="/cotizar">Ver mi precio</Link>
+            <Link className="boton boton--claro" href="/cotizar">Cotizar mi evento</Link>
           </div>
         </div>
       </section>

@@ -15,7 +15,7 @@ export function BarraAccionMovil() {
 
   return (
     <nav className="barra-accion-movil" aria-label="Acciones rápidas">
-      <Link className="barra-accion-movil__cotizar" href="/cotizar">Ver mi precio</Link>
+      <Link className="barra-accion-movil__cotizar" href="/cotizar">Cotizar mi evento</Link>
       <a className="barra-accion-movil__whatsapp" href={enlaceWhatsApp} target="_blank" rel="noopener noreferrer" data-paso="barra-movil">
         WhatsApp
       </a>

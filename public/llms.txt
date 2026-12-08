@@ -10,7 +10,7 @@ RUTABAR lleva una barra atendida por bartenders a celebraciones privadas, matrim
 - [Servicios](https://www.rutabar.cl/servicios): qué incluye el servicio de barra libre.
 - [Packs](https://www.rutabar.cl/packs): Ruta Esencial, Full y Zero, siete packs por estilo (chilena, clásica, verano, spritz, invierno, fuerte y barista) y una ruta a medida.
 - [Carta](https://www.rutabar.cl/carta): Carta Total de cócteles, mocktails, bebidas y agua, filtrable por estilo.
-- [Cotizar](https://www.rutabar.cl/cotizar): precio al instante según servicio, invitados y horas; PDF por correo o reserva por WhatsApp.
+- [Cotizar](https://www.rutabar.cl/cotizar): cotización por correo con precio final según servicio, invitados y horas.
 - [Condiciones](https://www.rutabar.cl/condiciones): pagos, traslados, horarios y condiciones del servicio.
 
 ## Información comercial

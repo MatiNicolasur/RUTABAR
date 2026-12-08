@@ -745,3 +745,57 @@
 .pack-lista__icono--ilustrado { inline-size: 3rem; aspect-ratio: 4 / 5; border-radius: 8px; background: var(--rojo-hondo); }
 .pack-lista__icono--ilustrado svg { inline-size: 100%; block-size: 100%; }
 .pack-cabecera__foto .arte-servicio { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18); border-radius: var(--radio-suave); }
+
+/* --- Cotizador por pasos --------------------------------------------------- */
+
+.cotizador2__progreso {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+}
+
+.cotizador2__progreso li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block-end: 0.6rem;
+  border-block-end: 3px solid var(--papel-borde-fuerte);
+  color: var(--texto-tenue);
+  font-size: var(--texto-menudo);
+  font-weight: 700;
+}
+
+.cotizador2__progreso li span {
+  display: grid;
+  inline-size: 1.6rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--papel-hondo);
+  font-size: 0.78rem;
+}
+
+.cotizador2__progreso li.activo { border-color: var(--rojo); color: var(--rojo-profundo); }
+.cotizador2__progreso li.activo span { background: var(--rojo); color: var(--sobre-rojo); }
+.cotizador2__progreso li.hecho { border-color: var(--rojo-profundo); color: var(--texto); }
+.cotizador2__progreso li.hecho span { background: var(--rojo-profundo); color: var(--sobre-rojo); }
+
+.cotizador2__elegido {
+  font-family: var(--fuente-display);
+  font-variation-settings: 'wdth' 120;
+  font-size: clamp(1.4rem, 3vw, 1.8rem);
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+@media (max-width: 61.99rem) {
+  .cotizador2__elegido { font-size: 1.15rem; }
+}
+
+@media (max-width: 30rem) {
+  .cotizador2__progreso li { font-size: 0.72rem; }
+}
+.pack-lista__icono--ilustrado img { inline-size: 100%; block-size: 100%; border-radius: 8px; object-fit: cover; }

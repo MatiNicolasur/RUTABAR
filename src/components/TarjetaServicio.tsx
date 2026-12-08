@@ -30,7 +30,7 @@ export function TarjetaServicio({ servicio, destacada = false }: { servicio: Ser
             <strong>{clp(precioReferencia(servicio))}</strong>
             <span>por persona</span>
           </p>
-          <Link className="boton tarjeta-servicio__accion" href={`/cotizar?servicio=${servicio.id}`}>Ver mi precio</Link>
+          <Link className="boton tarjeta-servicio__accion" href={`/cotizar?servicio=${servicio.id}`}>Cotizar</Link>
         </div>
       </div>
     </article>
