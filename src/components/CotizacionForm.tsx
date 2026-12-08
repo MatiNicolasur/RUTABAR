@@ -1,6 +1,5 @@
 'use client'
 
-import Image from 'next/image'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   ELEGIBLES_A_MEDIDA,
@@ -231,7 +230,9 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
             ))}
           </div>
           <figure className="cotizacion-flujo__exito-gif">
-            <Image src="/fotos/brindis-piscina.jpg" alt="Brindis con dos cócteles frutales" width={480} height={320} sizes="(min-width: 40rem) 480px, 90vw" />
+            {/* GIF animado: se sirve tal cual (next/image lo dejaría estático). */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/celebracion-cotizacion.webp" alt="Jimmy Fallon aplaude para celebrar el envío de la cotización" width={480} height={270} />
           </figure>
           <div className="cotizacion-flujo__exito-contenido">
             <h2 className="h2" id="cotizacion-enviada-titulo">¡Cotización enviada!</h2>

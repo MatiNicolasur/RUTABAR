@@ -800,29 +800,38 @@
 }
 .pack-lista__icono--ilustrado img { inline-size: 100%; block-size: 100%; border-radius: 8px; object-fit: cover; }
 
-/* --- Galería de eventos reales --------------------------------------------- */
+/* --- Galería de eventos reales: cinta infinita ---------------------------- */
+
+.galeria-eventos__cinta {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+
+.galeria-eventos__pista {
+  display: flex;
+  inline-size: max-content;
+  animation: galeria-cinta 70s linear infinite;
+}
+
+.galeria-eventos__cinta:hover .galeria-eventos__pista { animation-play-state: paused; }
 
 .galeria-eventos__lista {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(13rem, 22%);
+  display: flex;
   gap: 0.75rem;
   margin: 0;
-  padding: 0 var(--gutter) 0.75rem;
-  overflow-x: auto;
+  padding: 0 0.75rem 0 0;
   list-style: none;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: var(--gutter);
-  scrollbar-width: thin;
 }
 
 .galeria-eventos__pieza {
   position: relative;
-  aspect-ratio: 9 / 16;
+  flex: 0 0 auto;
+  inline-size: 15rem;
+  aspect-ratio: 4 / 5;
   overflow: hidden;
   border-radius: var(--radio-suave);
   background: var(--tinta);
-  scroll-snap-align: start;
 }
 
 .galeria-eventos__pieza img,
@@ -834,6 +843,18 @@
   object-fit: cover;
 }
 
+@keyframes galeria-cinta {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
 @media (max-width: 47.99rem) {
-  .galeria-eventos__lista { grid-auto-columns: 62%; }
+  .galeria-eventos__pieza { inline-size: 11rem; }
+  .galeria-eventos__lista { gap: 0.5rem; padding-inline-end: 0.5rem; }
+  .galeria-eventos__pista { animation-duration: 55s; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .galeria-eventos__cinta { overflow-x: auto; }
+  .galeria-eventos__pista { animation: none; }
 }

@@ -19,7 +19,7 @@ const PIEZAS: Pieza[] = [
 ]
 
 /** Video corto que se reproduce sin sonido solo mientras está en pantalla. */
-function VideoEnVista({ src, poster, alt }: { src: string; poster: string; alt: string }) {
+function VideoEnVista({ src, poster, alt }: { src: string; poster: string; alt?: string }) {
   const ref = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
@@ -39,7 +39,7 @@ function VideoEnVista({ src, poster, alt }: { src: string; poster: string; alt: 
     return () => observador.disconnect()
   }, [src])
 
-  return <video ref={ref} poster={poster} muted loop playsInline preload="none" aria-label={alt} />
+  return <video ref={ref} poster={poster} muted loop playsInline preload="none" aria-label={alt} aria-hidden={alt ? undefined : true} />
 }
 
 /** Fotos y videos reales de eventos: prueba social para quien llega desde un anuncio. */
@@ -53,15 +53,22 @@ export function GaleriaEventos({ titulo = 'Así se ve RUTABAR en tu evento' }: {
           <p className="lead">Montamos la barra, la atendemos de principio a fin y la retiramos. Tú solo te preocupas de tus invitados.</p>
         </div>
       </div>
-      <ul className="galeria-eventos__lista">
-        {PIEZAS.map((pieza) => (
-          <li key={pieza.src} className="galeria-eventos__pieza">
-            {pieza.tipo === 'foto'
-              ? <Image src={pieza.src} alt={pieza.alt} fill sizes="(min-width: 62rem) 22vw, 62vw" quality={70} />
-              : <VideoEnVista src={pieza.src} poster={pieza.poster} alt={pieza.alt} />}
-          </li>
-        ))}
-      </ul>
+      {/* Cinta infinita: la lista va dos veces y la animación recorre justo una copia. */}
+      <div className="galeria-eventos__cinta">
+        <div className="galeria-eventos__pista">
+          {[0, 1].map((copia) => (
+            <ul className="galeria-eventos__lista" key={copia} aria-hidden={copia === 1 ? true : undefined}>
+              {PIEZAS.map((pieza) => (
+                <li key={pieza.src} className="galeria-eventos__pieza">
+                  {pieza.tipo === 'foto'
+                    ? <Image src={pieza.src} alt={copia === 0 ? pieza.alt : ''} fill sizes="(min-width: 48rem) 15rem, 11rem" quality={70} />
+                    : <VideoEnVista src={pieza.src} poster={pieza.poster} alt={copia === 0 ? pieza.alt : undefined} />}
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
     </section>
   )
 }
