@@ -24,6 +24,7 @@ import {
   type Servicio,
 } from '@/data/oferta'
 import { clp } from '@/lib/formato'
+import { ArteServicio } from './ArteServicio'
 import { leerOrigen, medirInicioCotizador, medirLead, medirPrecioVisto, medirWhatsApp, nuevoEventoId } from '@/lib/medicion'
 import { SITIO } from '@/lib/seo'
 
@@ -264,7 +265,7 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
         key={opcion.id}
         onClick={() => elegirServicio(opcion.id)}
       >
-        <Image className="cotizador2__opcion-foto" src={opcion.imagen} alt="" width={64} height={64} sizes="64px" />
+        <ArteServicio className="cotizador2__opcion-foto" servicio={opcion} variante="mini" sizes="64px" />
         <span className="cotizador2__opcion-texto">
           <strong>{opcion.nombre}</strong>
           <span>{opcion.tipo === 'medida' ? 'Elige 4 a 8 tragos' : `${opcionesServicio(opcion)} opciones · ${opcion.bajada}`}</span>

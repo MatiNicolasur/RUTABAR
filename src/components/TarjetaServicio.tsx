@@ -1,7 +1,7 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { contenidoServicio, opcionesServicio, precioReferencia, type Servicio } from '@/data/oferta'
 import { clp } from '@/lib/formato'
+import { ArteServicio } from './ArteServicio'
 
 /** Tarjeta de un servicio o pack: foto, tragos, precio "desde" y dos acciones. */
 export function TarjetaServicio({ servicio, destacada = false }: { servicio: Servicio; destacada?: boolean }) {
@@ -13,7 +13,7 @@ export function TarjetaServicio({ servicio, destacada = false }: { servicio: Ser
   return (
     <article className={destacada ? 'tarjeta-servicio tarjeta-servicio--destacada' : 'tarjeta-servicio'} aria-labelledby={tituloId}>
       <Link className="tarjeta-servicio__foto" href={`/packs/${servicio.slug}`} tabIndex={-1} aria-hidden="true">
-        <Image src={servicio.imagen} alt="" fill sizes="(min-width: 78rem) 340px, (min-width: 48rem) 45vw, 90vw" quality={65} />
+        <ArteServicio servicio={servicio} sizes="(min-width: 78rem) 340px, (min-width: 48rem) 45vw, 90vw" />
         {servicio.temporada ? <span className="tarjeta-servicio__sello">Temporada de {servicio.temporada}</span> : null}
       </Link>
       <div className="tarjeta-servicio__cuerpo">

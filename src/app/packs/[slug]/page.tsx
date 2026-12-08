@@ -1,8 +1,10 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ArteServicio } from '@/components/ArteServicio'
 import { CotizacionForm } from '@/components/CotizacionForm'
 import { Icono } from '@/components/Icono'
+import { IlustracionTrago } from '@/components/IlustracionTrago'
+import { ILUSTRACIONES } from '@/data/ilustraciones'
 import { TarjetaServicio } from '@/components/TarjetaServicio'
 import { PACKS, PRECIOS, SERVICIOS, contenidoServicio, listaNatural, opcionesServicio, precioReferencia } from '@/data/oferta'
 import { clp } from '@/lib/formato'
@@ -56,7 +58,7 @@ export default async function PaginaPack({ params }: { params: Promise<Parametro
             </div>
           </div>
           <div className="pack-cabecera__foto">
-            <Image src={servicio.imagen} alt={servicio.imagenAlt} fill priority sizes="(min-width: 56rem) 45vw, 100vw" />
+            <ArteServicio servicio={servicio} priority sizes="(min-width: 56rem) 45vw, 100vw" />
           </div>
         </div>
       </header>
@@ -70,7 +72,7 @@ export default async function PaginaPack({ params }: { params: Promise<Parametro
           <ul className="pack-lista">
             {tragos.map((trago) => (
               <li key={trago.id}>
-                <span className="pack-lista__icono" aria-hidden="true"><Icono nombre={trago.icono} tamano={40} /></span>
+                <span className="pack-lista__icono pack-lista__icono--ilustrado" aria-hidden="true"><IlustracionTrago receta={ILUSTRACIONES[trago.id]} /></span>
                 <div><strong>{trago.nombre}</strong><span>{trago.descripcion}</span></div>
               </li>
             ))}

@@ -586,7 +586,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  padding-block-end: 30%;
+  padding-block-end: 28%;
   color: var(--crema);
   background:
     radial-gradient(circle at 50% 35%, rgb(255 255 255 / 0.12), transparent 60%),
@@ -717,3 +717,31 @@
   .pagina-cabecera--compacta h1 { font-size: 2.3rem; }
   .pagina-cabecera--compacta .lead { font-size: 0.95rem; }
 }
+
+/* --- Ilustraciones --------------------------------------------------------- */
+
+.arte-servicio {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 4% 4% 2%;
+  background:
+    radial-gradient(circle at 50% 30%, rgb(255 255 255 / 0.14), transparent 62%),
+    var(--rojo-hondo);
+}
+
+.arte-servicio svg { flex: 0 0 44%; min-inline-size: 0; max-block-size: 100%; margin-inline: -5%; }
+.arte-servicio svg:nth-child(2) { transform: translateY(-4%) scale(1.08); }
+
+.pack-cabecera__foto .arte-servicio { position: absolute; inset: 0; }
+
+.arte-servicio--mini { padding: 4px; border-radius: 8px; }
+.arte-servicio--mini svg { flex-basis: 100%; margin: 0; }
+
+.trago-card__arte svg { inline-size: 78%; max-block-size: 72%; }
+.pack-lista__icono--ilustrado { inline-size: 3rem; aspect-ratio: 4 / 5; border-radius: 8px; background: var(--rojo-hondo); }
+.pack-lista__icono--ilustrado svg { inline-size: 100%; block-size: 100%; }
+.pack-cabecera__foto .arte-servicio { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18); border-radius: var(--radio-suave); }

@@ -170,6 +170,8 @@ export type Servicio = {
   incluye: string[]
   imagen: string
   imagenAlt: string
+  /** Tragos ilustrados que reemplazan la foto mientras no haya una propia que calce con el estilo. */
+  ilustracion?: string[]
   temporada?: 'verano' | 'invierno'
 }
 
@@ -210,7 +212,8 @@ export const SERVICIOS: Servicio[] = [
     tragos: ['piscola', 'pisco-sour', 'mango-sour', 'terremoto', 'borgona', 'schop'],
     mocktailsAElegir: { cantidad: 2, de: MOCKTAILS_BASE },
     incluye: ['coca-cola', 'sprite', 'agua'],
-    imagen: '/fotos/barra-jardin.jpg', imagenAlt: 'Barra de madera con quitasol en un jardín',
+    imagen: '/fotos/barra-jardin.jpg', imagenAlt: 'Ilustración de una Piscola, un Terremoto y un Pisco Sour',
+    ilustracion: ['piscola', 'terremoto', 'pisco-sour'],
   },
   {
     id: 'ruta-clasica', slug: 'ruta-clasica', tipo: 'pack', nombre: 'Ruta Clásica',
@@ -248,7 +251,8 @@ export const SERVICIOS: Servicio[] = [
     tragos: ['vino-navegado', 'hot-toddy', 'ponche-caliente', 'chocolate-baileys', 'irish-coffee', 'old-fashioned'],
     mocktailsAElegir: { cantidad: 2, de: ['navegado-sin-alcohol', ...MOCKTAILS_BASE] },
     incluye: ['coca-cola', 'sprite', 'agua'],
-    imagen: '/fotos/bartender-patio-editorial.webp', imagenAlt: 'Bartender atendiendo una barra de noche en una terraza',
+    imagen: '/fotos/bartender-patio-editorial.webp', imagenAlt: 'Ilustración de un Hot Toddy, un vino navegado y un chocolate con Baileys',
+    ilustracion: ['hot-toddy', 'vino-navegado', 'chocolate-baileys'],
     temporada: 'invierno',
   },
   {
@@ -258,7 +262,8 @@ export const SERVICIOS: Servicio[] = [
     tragos: ['old-fashioned', 'manhattan', 'negroni', 'boulevardier', 'tequilazo', 'fernet-coca-cola'],
     mocktailsAElegir: { cantidad: 2, de: MOCKTAILS_BASE },
     incluye: ['coca-cola', 'sprite', 'agua'],
-    imagen: '/fotos/cocteles-editorial.webp', imagenAlt: 'Cócteles servidos en una barra de madera',
+    imagen: '/fotos/cocteles-editorial.webp', imagenAlt: 'Ilustración de un Negroni, un Old Fashioned y un Manhattan',
+    ilustracion: ['negroni', 'old-fashioned', 'manhattan'],
   },
   {
     id: 'ruta-barista', slug: 'ruta-barista', tipo: 'pack', nombre: 'Ruta Barista',
@@ -267,7 +272,8 @@ export const SERVICIOS: Servicio[] = [
     tragos: ['espresso-martini', 'carajillo', 'irish-coffee', 'cafe-baileys', 'cold-brew-tonic', 'mocktail-citrico'],
     mocktailsAElegir: { cantidad: 1, de: MOCKTAILS_BASE.filter((id) => id !== 'mocktail-citrico') },
     incluye: ['coca-cola', 'sprite', 'agua'],
-    imagen: '/fotos/barra-editorial.webp', imagenAlt: 'Barra móvil montada en una terraza al atardecer',
+    imagen: '/fotos/barra-editorial.webp', imagenAlt: 'Ilustración de un Irish Coffee, un Espresso Martini y un café con Baileys',
+    ilustracion: ['irish-coffee', 'espresso-martini', 'cafe-baileys'],
   },
   {
     id: 'a-tu-medida', slug: 'ruta-a-tu-medida', tipo: 'medida', nombre: 'Ruta a tu medida',
@@ -275,7 +281,8 @@ export const SERVICIOS: Servicio[] = [
     nivel: 'B', tarifaPorPersona: 11_900,
     tragos: [],
     incluye: ['cerveza', 'coca-cola', 'sprite', 'agua'],
-    imagen: '/fotos/cocteles-editorial.webp', imagenAlt: 'Cócteles de autor sobre una barra',
+    imagen: '/fotos/cocteles-editorial.webp', imagenAlt: 'Ilustración de un Aperol Spritz, un Negroni y un Mojito',
+    ilustracion: ['aperol-spritz', 'negroni', 'mojito'],
   },
 ]
 

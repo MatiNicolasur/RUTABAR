@@ -29,7 +29,7 @@ export default function PaginaCarta() {
               <Link className="boton boton--fantasma" href="/packs">Ver packs</Link>
             </div>
           </div>
-          <p className="nota-pie">Los tragos marcados con ícono en vez de foto son recetas nuevas: se confirman al cerrar la carta. El servicio con alcohol es solo para mayores de 18 años.</p>
+          <p className="nota-pie">Los tragos ilustrados en vez de fotografiados son recetas nuevas: se confirman al cerrar la carta. El servicio con alcohol es solo para mayores de 18 años.</p>
         </div>
       </section>
     </>

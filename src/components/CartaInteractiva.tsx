@@ -1,6 +1,7 @@
 import { CARTA_TOTAL, ESTILOS, ORDEN_ESTILOS, serviciosConTrago } from '@/data/oferta'
 import { CartaFiltro } from './CartaFiltro'
-import { Icono } from './Icono'
+import { ILUSTRACIONES } from '@/data/ilustraciones'
+import { IlustracionTrago } from './IlustracionTrago'
 import { TarjetaTrago } from './TarjetaTrago'
 
 // Una regla por estilo: el filtro solo cambia `data-estilo` del contenedor.
@@ -26,7 +27,7 @@ export function CartaInteractiva() {
             <TarjetaTrago
               key={trago.id}
               trago={trago}
-              arte={trago.imagen ? undefined : <Icono nombre={trago.icono} tamano={96} />}
+              arte={trago.imagen ? undefined : <IlustracionTrago receta={ILUSTRACIONES[trago.id]} />}
               servicios={serviciosConTrago(trago.id).map((servicio) => servicio.nombre)}
             />
           ))}
