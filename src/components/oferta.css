@@ -858,3 +858,27 @@
   .galeria-eventos__cinta { overflow-x: auto; }
   .galeria-eventos__pista { animation: none; }
 }
+
+/* Cápsulas de la ruta a medida con la foto del trago. */
+.cotizador2__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding-inline-start: 0.3rem;
+}
+
+.cotizador2__chip-foto {
+  display: inline-grid;
+  flex: 0 0 auto;
+  inline-size: 2rem;
+  block-size: 2rem;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--rojo-hondo);
+  box-shadow: 0 0 0 1px var(--papel-borde-fuerte);
+}
+
+.cotizador2__chip-foto img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.cotizador2__chip-foto svg { inline-size: 120%; block-size: 120%; margin-block-start: 15%; }
+.cotizador2__chip--activo .cotizador2__chip-foto { box-shadow: 0 0 0 2px #fff; }

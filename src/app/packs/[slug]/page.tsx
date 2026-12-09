@@ -7,13 +7,13 @@ import Image from 'next/image'
 import { IlustracionTrago } from '@/components/IlustracionTrago'
 import { ILUSTRACIONES } from '@/data/ilustraciones'
 import { TarjetaServicio } from '@/components/TarjetaServicio'
-import { PACKS, PRECIOS, SERVICIOS, contenidoServicio, listaNatural, opcionesServicio, precioReferencia } from '@/data/oferta'
+import { PACKS, PRECIOS, contenidoServicio, listaNatural, opcionesServicio, precioReferencia } from '@/data/oferta'
 import { clp } from '@/lib/formato'
 import { metadataPagina } from '@/lib/seo'
 
 type Parametros = { slug: string }
 
-const PUBLICABLES = SERVICIOS.filter((servicio) => servicio.tipo !== 'medida')
+const PUBLICABLES = PACKS
 
 export function generateStaticParams() {
   return PUBLICABLES.map((servicio) => ({ slug: servicio.slug }))
@@ -39,14 +39,14 @@ export default async function PaginaPack({ params }: { params: Promise<Parametro
 
   const { tragos, mocktails, bebidas } = contenidoServicio(servicio)
   const calientes = tragos.some((trago) => trago.caliente)
-  const otros = (servicio.tipo === 'pack' ? PACKS : PUBLICABLES).filter((opcion) => opcion.id !== servicio.id).slice(0, 3)
+  const otros = PACKS.filter((opcion) => opcion.id !== servicio.id).slice(0, 3)
 
   return (
     <>
       <header className="pagina-cabecera">
         <div className="lienzo pack-cabecera">
           <div className="pagina-cabecera__interior">
-            <p className="micro">{servicio.tipo === 'pack' ? 'Pack por estilo' : 'Servicio base'} · {servicio.bajada}</p>
+            <p className="micro">Pack por estilo · {servicio.bajada}</p>
             <h1>{servicio.nombre}</h1>
             <p className="lead">{servicio.paraQuien} Barra libre atendida con {opcionesServicio(servicio)} opciones, bartenders, cristalería e insumos.</p>
             <p className="pack-cabecera__precio">

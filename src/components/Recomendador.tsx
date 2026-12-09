@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { precioReferencia, servicioPorId } from '@/data/oferta'
+import { TARIFA_POR_NIVEL, precioReferencia, servicioPorId } from '@/data/oferta'
 import { clp } from '@/lib/formato'
 
 const PREGUNTAS = [
@@ -41,15 +41,16 @@ const PREGUNTAS = [
 type Respuestas = Partial<Record<(typeof PREGUNTAS)[number]['id'], string>>
 
 function recomendar({ evento, momento, gusto }: Respuestas): string {
-  if (gusto === 'sin') return 'sin-alcohol'
+  if (gusto === 'sin') return 'a-tu-medida'
   if (momento === 'frio') return 'ruta-invierno'
   if (gusto === 'fuerte') return 'ruta-fuerte'
   if (gusto === 'liviano') return 'ruta-spritz'
   if (gusto === 'clasico') return evento === 'asado' ? 'ruta-chilena' : 'ruta-clasica'
   if (evento === 'asado') return 'ruta-chilena'
   if (momento === 'dia') return 'ruta-verano'
-  if (evento === 'matrimonio' || evento === 'empresa') return 'completa'
-  return 'reducida'
+  if (gusto === 'variado') return 'a-tu-medida'
+  if (evento === 'matrimonio') return 'ruta-spritz'
+  return 'ruta-clasica'
 }
 
 /** Recomendador de 3 preguntas: sugiere un pack y abre el cotizador con ese pack. */
@@ -83,10 +84,10 @@ export function Recomendador() {
         <div className="recomendador__resultado" aria-live="polite">
           <p className="micro">Te recomendamos</p>
           <p className="h3">{sugerido.nombre}</p>
-          <p>{sugerido.bajada}. Desde {clp(precioReferencia(sugerido))} por persona.{extraBarista ? ' Para la sobremesa, pregúntanos por Ruta Barista.' : ''}</p>
+          <p>{sugerido.bajada}. Desde {clp(precioReferencia(sugerido.tipo === 'medida' ? { ...sugerido, tipo: 'pack', tarifaPorPersona: TARIFA_POR_NIVEL.A } : sugerido))} por persona.{extraBarista ? ' Para la sobremesa, pregúntanos por Ruta Barista.' : ''}</p>
           <div className="pack-cabecera__acciones">
-            <Link className="boton" href={`/cotizar?servicio=${sugerido.id}`}>Cotizar este pack</Link>
-            <Link className="boton boton--fantasma" href={`/packs/${sugerido.slug}`}>Ver qué incluye</Link>
+            <Link className="boton" href={`/cotizar?servicio=${sugerido.id}`}>{sugerido.tipo === 'medida' ? 'Armar mi carta' : 'Cotizar este pack'}</Link>
+            {sugerido.tipo === 'pack' ? <Link className="boton boton--fantasma" href={`/packs/${sugerido.slug}`}>Ver qué incluye</Link> : null}
           </div>
         </div>
       ) : null}

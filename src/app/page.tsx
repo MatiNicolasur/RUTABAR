@@ -6,10 +6,9 @@ import { Ranura } from '@/components/Ranura'
 import { Reveal } from '@/components/Reveal'
 import { GaleriaEventos } from '@/components/GaleriaEventos'
 import { PacksTematicos } from '@/components/PacksTematicos'
-import { RutasServicio } from '@/components/RutasServicio'
 import { SistemaServicio } from '@/components/SistemaServicio'
 import { ICONOS } from '@/data/iconos'
-import { PACKS, SERVICIOS_BASE, precioReferencia } from '@/data/oferta'
+import { PACKS, precioReferencia } from '@/data/oferta'
 import { clp } from '@/lib/formato'
 
 const ESTANDAR = [
@@ -30,7 +29,7 @@ const ESTANDAR = [
 const ICONOS_MARCA = Object.keys(ICONOS)
 
 export default function Home() {
-  const desde = Math.min(...[...SERVICIOS_BASE, ...PACKS].filter((servicio) => servicio.id !== 'sin-alcohol').map((servicio) => precioReferencia(servicio)))
+  const desde = Math.min(...PACKS.map((servicio) => precioReferencia(servicio)))
 
   return (
     <>
@@ -54,9 +53,7 @@ export default function Home() {
         <span>Reserva con <strong>50%</strong></span>
       </div>
 
-      <RutasServicio />
-
-      <PacksTematicos titulo="O elige un estilo" limite={4} />
+      <PacksTematicos />
 
       <GaleriaEventos />
 

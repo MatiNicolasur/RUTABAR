@@ -61,7 +61,7 @@ export function GaleriaEventos({ titulo = 'Así se ve RUTABAR en tu evento' }: {
               {PIEZAS.map((pieza) => (
                 <li key={pieza.src} className="galeria-eventos__pieza">
                   {pieza.tipo === 'foto'
-                    ? <Image src={pieza.src} alt={copia === 0 ? pieza.alt : ''} fill sizes="(min-width: 48rem) 15rem, 11rem" quality={70} />
+                    ? <Image src={pieza.src} alt={copia === 0 ? pieza.alt : ''} fill sizes="(min-width: 48rem) 15rem, 11rem" quality={65} />
                     : <VideoEnVista src={pieza.src} poster={pieza.poster} alt={copia === 0 ? pieza.alt : undefined} />}
                 </li>
               ))}

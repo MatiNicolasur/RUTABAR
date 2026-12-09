@@ -279,16 +279,35 @@ export const SERVICIOS: Servicio[] = [
     nivel: 'B', tarifaPorPersona: 11_900,
     tragos: [],
     incluye: ['cerveza', 'coca-cola', 'sprite', 'agua'],
-    imagen: '/fotos/cocteles-editorial.webp', imagenAlt: 'Cócteles de autor sobre una barra',
+    imagen: '/eventos/bartender-preparando.jpg', imagenAlt: 'Bartender preparando un cóctel en la barra', imagenPosicion: '50% 40%',
   },
 ]
 
 export const MAX_TRAGOS_A_MEDIDA = 8
 export const MIN_TRAGOS_A_MEDIDA = 4
 
-export const SERVICIOS_BASE = SERVICIOS.filter((servicio) => servicio.tipo === 'base')
+/**
+ * Esencial, Full y Zero ya no se ofrecen en la web. Se conservan solo para que
+ * el PDF del portal de finanzas y los enlaces antiguos de anuncios sigan
+ * funcionando; en la web se reemplazan según `REEMPLAZO_RETIRADOS`.
+ */
+export const SERVICIOS_RETIRADOS = SERVICIOS.filter((servicio) => servicio.tipo === 'base')
 export const PACKS = SERVICIOS.filter((servicio) => servicio.tipo === 'pack')
 export const SERVICIO_A_MEDIDA = SERVICIOS.find((servicio) => servicio.tipo === 'medida')!
+/** Lo que se ofrece en la web: primero la ruta a medida, después los packs. */
+export const SERVICIOS_WEB = [SERVICIO_A_MEDIDA, ...PACKS]
+
+const REEMPLAZO_RETIRADOS: Record<string, string> = {
+  reducida: 'ruta-clasica', 'ruta-esencial': 'ruta-clasica',
+  completa: 'a-tu-medida', 'ruta-full': 'a-tu-medida',
+  'sin-alcohol': 'a-tu-medida', 'ruta-zero': 'a-tu-medida',
+}
+
+/** Servicio para la web: los retirados se cambian por su reemplazo. */
+export function servicioPublico(id: string | undefined | null): Servicio | undefined {
+  if (!id) return undefined
+  return servicioPorId(REEMPLAZO_RETIRADOS[id] ?? id)
+}
 
 export function servicioPorId(id: string | undefined | null): Servicio | undefined {
   if (!id) return undefined
@@ -406,12 +425,4 @@ export function listaNatural(partes: string[]): string {
 /** Servicios que incluyen un trago (para las etiquetas de la carta). */
 export function serviciosConTrago(id: string): Servicio[] {
   return SERVICIOS.filter((servicio) => servicio.tragos.includes(id) || servicio.mocktailsAElegir?.de.includes(id) || servicio.incluye.includes(id))
-}
-
-/** Si los tragos elegidos a medida ya están en Ruta Full y sale más barata, se sugiere. */
-export function sugerenciaFull(tragosElegidos: string[]): Servicio | null {
-  const full = servicioPorId('completa')!
-  const todosEnFull = tragosElegidos.length > 0 && tragosElegidos.every((id) => full.tragos.includes(id))
-  if (!todosEnFull) return null
-  return full.tarifaPorPersona <= TARIFA_POR_NIVEL[nivelDeTragos(tragosElegidos)] ? full : null
 }

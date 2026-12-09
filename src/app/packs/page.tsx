@@ -1,6 +1,5 @@
 import { PacksTematicos } from '@/components/PacksTematicos'
 import { Recomendador } from '@/components/Recomendador'
-import { RutasServicio } from '@/components/RutasServicio'
 import { metadataPagina } from '@/lib/seo'
 
 export const metadata = metadataPagina(
@@ -16,7 +15,7 @@ export default function PaginaPacks() {
         <div className="lienzo pagina-cabecera__interior">
           <p className="micro">Packs y servicios</p>
           <h1>Elige el estilo de tu barra.</h1>
-          <p className="lead">Siete packs por estilo, tres servicios base y una ruta a tu medida. Todos con barra libre, bartenders e insumos.</p>
+          <p className="lead">Arma tu carta con los tragos que quieras o elige uno de los siete packs por estilo. Todos con barra libre, bartenders e insumos.</p>
         </div>
       </header>
 
@@ -30,8 +29,7 @@ export default function PaginaPacks() {
         </div>
       </section>
 
-      <PacksTematicos titulo="Packs por estilo" />
-      <RutasServicio vista="servicios" />
+      <PacksTematicos />
     </>
   )
 }

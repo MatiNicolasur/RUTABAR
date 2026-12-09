@@ -8,7 +8,6 @@ import {
   MIN_TRAGOS_A_MEDIDA,
   ORDEN_ESTILOS,
   PRECIOS,
-  SERVICIOS_BASE,
   SERVICIO_A_MEDIDA,
   asistentesEnRango,
   calcularPrecio,
@@ -17,11 +16,14 @@ import {
   packsPorTemporada,
   resumenServicio,
   servicioPorId,
-  sugerenciaFull,
+  servicioPublico,
   type Duracion,
   type Servicio,
 } from '@/data/oferta'
+import Image from 'next/image'
+import { ILUSTRACIONES } from '@/data/ilustraciones'
 import { ArteServicio } from './ArteServicio'
+import { IlustracionTrago } from './IlustracionTrago'
 import { leerOrigen, medirInicioCotizador, medirLead, medirPasoCotizador, medirWhatsApp, nuevoEventoId } from '@/lib/medicion'
 import { SITIO } from '@/lib/seo'
 
@@ -54,7 +56,7 @@ function fechaHoySantiago(): string {
 }
 
 export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionInicial, tragosIniciales, enfocado = false }: Props) {
-  const inicial = servicioPorId(servicioInicial) ?? servicioPorId('completa')!
+  const inicial = servicioPublico(servicioInicial) ?? SERVICIO_A_MEDIDA
   const [servicioId, setServicioId] = useState(inicial.id)
   const [verTodos, setVerTodos] = useState(!enfocado)
   const [asistentes, setAsistentes] = useState(String(asistentesIniciales ?? PRECIOS.personasReferencia))
@@ -83,7 +85,6 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
   const asistentesValidos = asistentesEnRango(numeroAsistentes)
   const medidaLista = !esMedida || tragosElegidos.length >= MIN_TRAGOS_A_MEDIDA
   const precio = asistentesValidos && medidaLista ? calcularPrecio(servicio, numeroAsistentes, duracion, tragosElegidos) : null
-  const alternativaFull = esMedida ? sugerenciaFull(tragosElegidos) : null
   const ciudadFinal = ciudad === OTRA_COMUNA ? otraCiudad.trim() : ciudad
   const packs = useMemo(() => packsPorTemporada(), [])
 
@@ -287,17 +288,13 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
             <h2 className="h3" id="cotizador-servicio">Elige tu barra</h2>
             {verTodos ? (
               <div className="cotizador2__grupos">
-                <div role="radiogroup" aria-label="Servicios base" className="cotizador2__grupo">
-                  <p className="micro">Servicios base</p>
-                  {SERVICIOS_BASE.map(tarjetaServicio)}
+                <div role="radiogroup" aria-label="Arma tu carta" className="cotizador2__grupo">
+                  <p className="micro">Arma tu carta</p>
+                  {tarjetaServicio(SERVICIO_A_MEDIDA)}
                 </div>
                 <div role="radiogroup" aria-label="Packs por estilo" className="cotizador2__grupo">
-                  <p className="micro">Packs por estilo</p>
+                  <p className="micro">O elige un pack por estilo</p>
                   {packs.map(tarjetaServicio)}
-                </div>
-                <div role="radiogroup" aria-label="A tu medida" className="cotizador2__grupo">
-                  <p className="micro">A tu medida</p>
-                  {tarjetaServicio(SERVICIO_A_MEDIDA)}
                 </div>
               </div>
             ) : (
@@ -328,6 +325,11 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
                             disabled={lleno}
                             onClick={() => alternarTrago(trago.id)}
                           >
+                            <span className="cotizador2__chip-foto" aria-hidden="true">
+                              {trago.imagen
+                                ? <Image src={trago.imagen} alt="" width={32} height={32} sizes="32px" quality={65} />
+                                : <IlustracionTrago receta={ILUSTRACIONES[trago.id]} />}
+                            </span>
                             {trago.nombre}
                           </button>
                         )
@@ -335,12 +337,6 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
                     </div>
                   </div>
                 ))}
-                {alternativaFull ? (
-                  <p className="cotizador2__aviso">
-                    Todos tus tragos están en Ruta Full, que trae {opcionesServicio(alternativaFull)} opciones y te sale igual o más conveniente.{' '}
-                    <button type="button" className="enlace" onClick={() => elegirServicio(alternativaFull.id)}>Cambiar a Ruta Full</button>
-                  </p>
-                ) : null}
               </fieldset>
             ) : (
               <p className="cotizador2__incluye"><strong>Incluye:</strong> {resumenServicio(servicio)}.</p>

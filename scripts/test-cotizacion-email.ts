@@ -3,7 +3,7 @@ import { PDFArray, PDFDocument, PDFRawStream, decodePDFRawStream } from 'pdf-lib
 import { POST } from '../src/app/api/cotizaciones/route'
 import { POST as generarPdfDescargable } from '../src/app/api/cotizaciones/pdf/route'
 import { generarCotizacionPdf } from '../src/lib/cotizacion-pdf'
-import { CARTA_TOTAL, SERVICIOS, calcularPrecio, itemCarta, opcionesServicio, servicioPorId } from '../src/data/oferta'
+import { CARTA_TOTAL, SERVICIOS, SERVICIOS_WEB, calcularPrecio, itemCarta, opcionesServicio, servicioPorId, servicioPublico } from '../src/data/oferta'
 
 function solicitud(cuerpo: unknown) {
   return new Request('http://localhost/api/cotizaciones', {
@@ -42,7 +42,15 @@ async function main() {
   assert.equal(opcionesServicio(servicioPorId('completa')!), 30)
   assert.equal(opcionesServicio(servicioPorId('sin-alcohol')!), 9)
 
-  // PDF descargable (portal de finanzas): mantiene el contrato anterior.
+  // La web ofrece primero la ruta a medida y luego los packs; los retirados se reemplazan.
+  assert.equal(SERVICIOS_WEB[0].id, 'a-tu-medida')
+  assert(SERVICIOS_WEB.every((servicio) => servicio.tipo !== 'base'))
+  assert.equal(servicioPublico('reducida')?.id, 'ruta-clasica')
+  assert.equal(servicioPublico('completa')?.id, 'a-tu-medida')
+  assert.equal(servicioPublico('ruta-zero')?.id, 'a-tu-medida')
+  assert.equal(servicioPublico('ruta-verano')?.id, 'ruta-verano')
+
+  // PDF descargable (portal de finanzas): mantiene el contrato anterior, con los servicios retirados incluidos.
   const total40 = calcularPrecio(servicioPorId('completa')!, 40, 4).total
   const pdfDescargable = await generarPdfDescargable(new Request('http://localhost/api/cotizaciones/pdf', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },

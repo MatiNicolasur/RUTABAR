@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { CotizacionForm } from '@/components/CotizacionForm'
 import { Ranura } from '@/components/Ranura'
 import { PAGO } from '@/data/pago'
-import { asistentesEnRango, servicioPorId } from '@/data/oferta'
+import { asistentesEnRango, servicioPublico } from '@/data/oferta'
 import { metadataPagina } from '@/lib/seo'
 
 export const metadata = metadataPagina(
@@ -27,7 +27,7 @@ export default async function PaginaCotizar({
   searchParams: Promise<Parametros>
 }) {
   const parametros = await searchParams
-  const servicio = servicioPorId(parametros.servicio ?? parametros.pack ?? parametros.carta)
+  const servicio = servicioPublico(parametros.servicio ?? parametros.pack ?? parametros.carta)
   const invitados = Number(parametros.invitados)
   const tragos = parametros.tragos?.split(',').map((id) => id.trim()).filter(Boolean)
 
@@ -48,7 +48,7 @@ export default async function PaginaCotizar({
             asistentesIniciales={asistentesEnRango(invitados) ? invitados : undefined}
             duracionInicial={Number(parametros.horas) || undefined}
             tragosIniciales={tragos}
-            enfocado={Boolean(servicio)}
+            enfocado={Boolean(servicio) && servicio?.tipo !== 'medida'}
           />
         </div>
       </section>
