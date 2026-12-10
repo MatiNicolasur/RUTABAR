@@ -4,12 +4,12 @@ import { clp } from '@/lib/formato'
 import { ArteServicio } from './ArteServicio'
 
 /** Tarjeta de un servicio o pack: foto, tragos, precio "desde" y dos acciones. */
-export function TarjetaServicio({ servicio, destacada = false }: { servicio: Servicio; destacada?: boolean }) {
+export function TarjetaServicio({ servicio, destacada = false, idSufijo = '' }: { servicio: Servicio; destacada?: boolean; idSufijo?: string }) {
   const esMedida = servicio.tipo === 'medida'
   const { tragos } = contenidoServicio(servicio)
   const muestra = tragos.filter((trago) => trago.estilo !== 'sin-alcohol').slice(0, 6)
   const resto = tragos.length - muestra.length
-  const tituloId = `titulo-servicio-${servicio.id}`
+  const tituloId = `titulo-servicio-${servicio.id}${idSufijo}`
   // La ruta a medida no tiene página propia: lleva directo al cotizador.
   const enlace = esMedida ? '/cotizar?servicio=a-tu-medida' : `/packs/${servicio.slug}`
   const desde = esMedida ? precioReferencia({ ...servicio, tipo: 'pack', tarifaPorPersona: TARIFA_POR_NIVEL.A }) : precioReferencia(servicio)

@@ -546,3 +546,27 @@
   .cabecera__nav { flex: 1; }
   .cabecera__acciones { margin-inline-start: 0; }
 }
+
+/* --- Alto fijo de la cabecera ---------------------------------------------
+ *
+ * La portada sube el contenido exactamente `--cabecera-alto` para que el hero
+ * empiece en el primer píxel bajo la cabecera transparente. Si la cabecera mide
+ * aunque sea 1 px más que esa variable (por el botón del menú, el sello o la
+ * zona segura del iPhone), entre ambos asoma el fondo claro del body: la
+ * "línea blanca" de arriba. Por eso la cabecera mide siempre exactamente la
+ * variable y lo que sobresalga (el sello) se dibuja por encima sin empujar.
+ */
+.cabecera {
+  box-sizing: border-box;
+  block-size: var(--cabecera-alto);
+}
+
+.cabecera__interior {
+  box-sizing: border-box;
+  block-size: 100%;
+  min-height: 0;
+}
+
+@media (max-width: 47.99rem) {
+  .cabecera__interior { min-height: 0; }
+}
