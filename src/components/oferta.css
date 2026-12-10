@@ -906,23 +906,22 @@ ul.cotizador2__chips { margin: 0; padding: 0; list-style: none; }
 .cinta-rutas__pista { max-inline-size: calc(82rem - 2 * var(--gutter)); margin-inline: auto; }
 .cinta-rutas__copia { display: none; }
 
-@keyframes cinta-rutas {
-  from { transform: translateX(-50%); }
-  to { transform: translateX(0); }
-}
-
 @media (max-width: 47.99rem) {
   .cinta-rutas {
-    overflow: hidden;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
     padding: 0.5rem 0 1rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
   }
+
+  .cinta-rutas::-webkit-scrollbar { display: none; }
 
   .cinta-rutas__pista {
     display: flex;
     inline-size: max-content;
     max-inline-size: none;
     margin: 0;
-    animation: cinta-rutas 120s linear infinite;
   }
 
   .cinta-rutas .grilla-servicios {
@@ -935,13 +934,6 @@ ul.cotizador2__chips { margin: 0; padding: 0; list-style: none; }
 
   .cinta-rutas .tarjeta-servicio { flex: 0 0 16.5rem; }
 
-  /* Se detiene mientras la persona la toca o navega por una tarjeta. */
-  .cinta-rutas:active .cinta-rutas__pista,
-  .cinta-rutas:focus-within .cinta-rutas__pista { animation-play-state: paused; }
-}
-
-@media (max-width: 47.99rem) and (prefers-reduced-motion: reduce) {
-  .cinta-rutas { overflow-x: auto; }
-  .cinta-rutas__pista { animation: none; }
-  .cinta-rutas .cinta-rutas__copia { display: none; }
+  /* Sin la elevación al pasar el dedo: en una cinta en movimiento se ve como un salto. */
+  .cinta-rutas .tarjeta-servicio:hover { transform: none; }
 }
