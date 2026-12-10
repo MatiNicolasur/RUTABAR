@@ -11,6 +11,7 @@ import {
   SERVICIO_A_MEDIDA,
   asistentesEnRango,
   calcularPrecio,
+  contenidoServicio,
   esDuracion,
   opcionesServicio,
   packsPorTemporada,
@@ -18,6 +19,7 @@ import {
   servicioPorId,
   servicioPublico,
   type Duracion,
+  type ItemCarta,
   type Servicio,
 } from '@/data/oferta'
 import Image from 'next/image'
@@ -56,9 +58,11 @@ function fechaHoySantiago(): string {
 }
 
 export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionInicial, tragosIniciales, enfocado = false }: Props) {
-  const inicial = servicioPublico(servicioInicial) ?? SERVICIO_A_MEDIDA
-  const [servicioId, setServicioId] = useState(inicial.id)
-  const [verTodos, setVerTodos] = useState(!enfocado)
+  // Sin ruta marcada al entrar; solo se preselecciona si el enlace trae una (p. ej. desde la página de un pack).
+  const inicial = servicioPublico(servicioInicial) ?? null
+  const [servicioId, setServicioId] = useState<string | null>(inicial?.id ?? null)
+  // Se ve la lista completa salvo que llegue un pack desde su página o la ruta a medida (que muestra sus tragos).
+  const [verTodos, setVerTodos] = useState(!inicial || (inicial.tipo !== 'medida' && !enfocado))
   const [asistentes, setAsistentes] = useState(String(asistentesIniciales ?? PRECIOS.personasReferencia))
   const [duracion, setDuracion] = useState<Duracion>(esDuracion(duracionInicial) ? duracionInicial : PRECIOS.horasReferencia)
   const [tragosElegidos, setTragosElegidos] = useState<string[]>(
@@ -79,12 +83,13 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
   const interactuo = useRef(false)
   const flujoRef = useRef<HTMLDivElement>(null)
 
-  const servicio: Servicio = servicioPorId(servicioId) ?? inicial
-  const esMedida = servicio.tipo === 'medida'
+  const servicio: Servicio | null = servicioPorId(servicioId) ?? null
+  const nombreServicio = servicio?.nombre ?? 'Sin elegir'
+  const esMedida = servicio?.tipo === 'medida'
   const numeroAsistentes = Number(asistentes)
   const asistentesValidos = asistentesEnRango(numeroAsistentes)
   const medidaLista = !esMedida || tragosElegidos.length >= MIN_TRAGOS_A_MEDIDA
-  const precio = asistentesValidos && medidaLista ? calcularPrecio(servicio, numeroAsistentes, duracion, tragosElegidos) : null
+  const precio = servicio && asistentesValidos && medidaLista ? calcularPrecio(servicio, numeroAsistentes, duracion, tragosElegidos) : null
   const ciudadFinal = ciudad === OTRA_COMUNA ? otraCiudad.trim() : ciudad
   const packs = useMemo(() => packsPorTemporada(), [])
 
@@ -93,13 +98,15 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
   function marcarInteraccion() {
     if (interactuo.current) return
     interactuo.current = true
-    medirInicioCotizador({ servicio: servicio.nombre })
+    medirInicioCotizador({ servicio: nombreServicio })
   }
 
   function elegirServicio(id: string) {
     marcarInteraccion()
     setServicioId(id)
     setError('')
+    // Al elegir la ruta a medida se ocultan los packs para dejar a la vista los tragos.
+    setVerTodos(id !== SERVICIO_A_MEDIDA.id)
   }
 
   function cambiarAsistentes(valor: number) {
@@ -126,8 +133,8 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
   const mensajeWhatsApp = [
     'Hola, quiero cotizar una barra libre RUTABAR.',
     '',
-    `Servicio: ${servicio.nombre} (${duracion} horas)`,
-    esMedida && tragosElegidos.length ? `Tragos: ${resumenServicio(servicio, tragosElegidos)}` : '',
+    servicio ? `Ruta: ${servicio.nombre} (${duracion} horas)` : `Horas: ${duracion}`,
+    servicio && esMedida && tragosElegidos.length ? `Tragos: ${resumenServicio(servicio, tragosElegidos)}` : '',
     `Invitados: ${asistentesValidos ? numeroAsistentes : '—'}`,
     fecha ? `Fecha: ${fecha.split('-').reverse().join('/')}` : 'Fecha: por confirmar',
     ciudadFinal ? `Comuna: ${ciudadFinal}` : '',
@@ -139,13 +146,14 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
   function irAPaso(siguiente: 1 | 2 | 3) {
     setError('')
     setPaso(siguiente)
-    medirPasoCotizador({ servicio: servicio.nombre, paso: String(siguiente) })
+    medirPasoCotizador({ servicio: nombreServicio, paso: String(siguiente) })
     requestAnimationFrame(() => flujoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
   function continuar() {
     marcarInteraccion()
     if (paso === 1) {
+      if (!servicio) return setError('Elige Ruta a tu medida o uno de los packs.')
       if (!medidaLista) return setError(`Elige al menos ${MIN_TRAGOS_A_MEDIDA} tragos para tu ruta a medida.`)
       return irAPaso(2)
     }
@@ -169,7 +177,7 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          servicioId: servicio.id,
+          servicioId: servicio?.id,
           tragosElegidos,
           asistentes: numeroAsistentes,
           duracion,
@@ -189,7 +197,7 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
         setError(resultado?.error ?? 'No pudimos enviar la cotización. Inténtalo otra vez o escríbenos por WhatsApp.')
         return
       }
-      medirLead({ servicio: servicio.nombre, valor: resultado?.total ?? precio?.total, eventoId, correo: correo.trim(), telefono: whatsapp.trim() })
+      medirLead({ servicio: nombreServicio, valor: resultado?.total ?? precio?.total, eventoId, correo: correo.trim(), telefono: whatsapp.trim() })
       setEnviado(true)
     } catch {
       setError('No pudimos conectar con el servicio de correo. Inténtalo otra vez o escríbenos por WhatsApp.')
@@ -205,7 +213,7 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
       target="_blank"
       rel="noopener noreferrer"
       data-medido="propio"
-      onClick={() => medirWhatsApp({ servicio: servicio.nombre, paso: ubicacion })}
+      onClick={() => medirWhatsApp({ servicio: nombreServicio, paso: ubicacion })}
     >
       <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 3.5a12.1 12.1 0 0 0-10.4 18.3L4 28l6.4-1.7A12.1 12.1 0 1 0 16 3.5Z" /></svg>
       <span className="texto-largo">Hablar por WhatsApp</span><span className="texto-corto">WhatsApp</span>
@@ -249,8 +257,18 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
     )
   }
 
+  const contenido = servicio && !esMedida ? contenidoServicio(servicio) : null
+
+  const fotoTrago = (trago: ItemCarta) => (
+    <span className="cotizador2__chip-foto" aria-hidden="true">
+      {trago.imagen
+        ? <Image src={trago.imagen} alt="" width={32} height={32} sizes="32px" quality={65} />
+        : <IlustracionTrago receta={ILUSTRACIONES[trago.id]} />}
+    </span>
+  )
+
   const tarjetaServicio = (opcion: Servicio) => {
-    const activo = opcion.id === servicio.id
+    const activo = opcion.id === servicio?.id
     return (
       <button
         type="button"
@@ -299,8 +317,8 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
               </div>
             ) : (
               <div className="cotizador2__grupo" role="radiogroup" aria-label="Servicio elegido">
-                {tarjetaServicio(servicio)}
-                <button type="button" className="cotizador2__cambiar" onClick={() => setVerTodos(true)}>Ver otros servicios y packs</button>
+                {servicio ? tarjetaServicio(servicio) : null}
+                <button type="button" className="cotizador2__cambiar" onClick={() => { setVerTodos(true); if (esMedida) setServicioId(null) }}>{esMedida ? 'Prefiero ver los packs' : 'Ver otras rutas y packs'}</button>
               </div>
             )}
 
@@ -325,11 +343,7 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
                             disabled={lleno}
                             onClick={() => alternarTrago(trago.id)}
                           >
-                            <span className="cotizador2__chip-foto" aria-hidden="true">
-                              {trago.imagen
-                                ? <Image src={trago.imagen} alt="" width={32} height={32} sizes="32px" quality={65} />
-                                : <IlustracionTrago receta={ILUSTRACIONES[trago.id]} />}
-                            </span>
+                            {fotoTrago(trago)}
                             {trago.nombre}
                           </button>
                         )
@@ -338,9 +352,26 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
                   </div>
                 ))}
               </fieldset>
-            ) : (
-              <p className="cotizador2__incluye"><strong>Incluye:</strong> {resumenServicio(servicio)}.</p>
-            )}
+            ) : servicio ? (
+              <div className="cotizador2__incluye-pack">
+                <p className="cotizador2__incluye-titulo">Qué trae {servicio.nombre}</p>
+                <ul className="cotizador2__chips" aria-label={`Tragos de ${servicio.nombre}`}>
+                  {contenido!.tragos.map((trago) => <li className="cotizador2__chip cotizador2__chip--fija" key={trago.id}>{fotoTrago(trago)}{trago.nombre}</li>)}
+                </ul>
+                {contenido!.mocktails ? (
+                  <>
+                    <p className="cotizador2__incluye-titulo">Más {contenido!.mocktails.cantidad} {contenido!.mocktails.cantidad === 1 ? 'mocktail' : 'mocktails'} a elección entre</p>
+                    <ul className="cotizador2__chips" aria-label="Mocktails a elección">
+                      {contenido!.mocktails.opciones.map((trago) => <li className="cotizador2__chip cotizador2__chip--fija" key={trago.id}>{fotoTrago(trago)}{trago.nombre}</li>)}
+                    </ul>
+                  </>
+                ) : null}
+                <p className="cotizador2__incluye-titulo">Y además</p>
+                <ul className="cotizador2__chips" aria-label="Bebidas incluidas">
+                  {contenido!.bebidas.map((bebida) => <li className="cotizador2__chip cotizador2__chip--fija" key={bebida.id}>{fotoTrago(bebida)}{bebida.nombre}</li>)}
+                </ul>
+              </div>
+            ) : null}
           </section>
         ) : null}
 
@@ -431,9 +462,9 @@ export function CotizacionForm({ servicioInicial, asistentesIniciales, duracionI
 
       <aside className="cotizador2__resumen" aria-labelledby="cotizador-resumen">
         <p className="micro" id="cotizador-resumen">Tu cotización</p>
-        <p className="cotizador2__elegido">{servicio.nombre}</p>
+        <p className="cotizador2__elegido">{servicio ? servicio.nombre : 'Elige tu ruta'}</p>
         <p className="cotizador2__servicio">
-          {paso === 1 ? `${opcionesServicio(servicio, tragosElegidos)} opciones · ${servicio.bajada}` : `${asistentesValidos ? numeroAsistentes : '—'} invitados · ${duracion} h · ${resumenFecha}`}
+          {paso === 1 ? (servicio ? `${opcionesServicio(servicio, tragosElegidos)} opciones · ${servicio.bajada}` : 'Arma tu carta o elige un pack por estilo') : `${asistentesValidos ? numeroAsistentes : '—'} invitados · ${duracion} h · ${resumenFecha}`}
         </p>
         <ul className="cotizador2__garantias">
           <li>Barra libre las {duracion} horas</li>

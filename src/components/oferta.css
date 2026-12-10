@@ -882,3 +882,16 @@
 .cotizador2__chip-foto img { inline-size: 100%; block-size: 100%; object-fit: cover; }
 .cotizador2__chip-foto svg { inline-size: 120%; block-size: 120%; margin-block-start: 15%; }
 .cotizador2__chip--activo .cotizador2__chip-foto { box-shadow: 0 0 0 2px #fff; }
+
+/* Contenido del pack elegido, en cápsulas fijas. */
+ul.cotizador2__chips { margin: 0; padding: 0; list-style: none; }
+.cotizador2__chip--fija { cursor: default; background: var(--papel); }
+.cotizador2__incluye-pack { display: grid; gap: 0.6rem; }
+.cotizador2__incluye-titulo {
+  margin-block-start: 0.4rem;
+  color: var(--texto-suave);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
