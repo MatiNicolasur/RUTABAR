@@ -4,9 +4,12 @@ import { Icono } from '@/components/Icono'
 import { Preguntas } from '@/components/Preguntas'
 import { Ranura } from '@/components/Ranura'
 import { Reveal } from '@/components/Reveal'
-import { RutasServicio } from '@/components/RutasServicio'
+import { GaleriaEventos } from '@/components/GaleriaEventos'
+import { PacksTematicos } from '@/components/PacksTematicos'
 import { SistemaServicio } from '@/components/SistemaServicio'
 import { ICONOS } from '@/data/iconos'
+import { PACKS, precioReferencia } from '@/data/oferta'
+import { clp } from '@/lib/formato'
 
 const ESTANDAR = [
   {
@@ -26,6 +29,8 @@ const ESTANDAR = [
 const ICONOS_MARCA = Object.keys(ICONOS)
 
 export default function Home() {
+  const desde = Math.min(...PACKS.map((servicio) => precioReferencia(servicio)))
+
   return (
     <>
       <Hero
@@ -34,11 +39,23 @@ export default function Home() {
         imagenRespaldo="/fotos/cocteles-speakeasy.jpg"
         imagenAlt="Cócteles en primer plano en una barra speakeasy iluminada en rojo, con personas conversando al fondo"
         lineas={['Servicio de barra móvil', 'a la puerta de tu evento']}
+        lead={`Barra libre con bartenders desde ${clp(desde)} por persona. Cotiza en un minuto.`}
         accion={{ label: 'Cotizar mi evento', href: '/cotizar' }}
-        accionSecundaria={{ label: 'Ver la carta', href: '/carta' }}
+        accionSecundaria={{ label: 'Ver packs', href: '/packs' }}
         marca="rutabar"
         ubicacion={'Bar móvil en\nSantiago de Chile'}
       />
+
+      <div className="franja-confianza" role="note">
+        <span><strong>Cotización en minutos</strong> a tu correo</span>
+        <span>Bartenders, cristalería e insumos <strong>incluidos</strong></span>
+        <span>Traslado en Santiago, montaje y desmontaje</span>
+        <span>Reserva con <strong>50%</strong></span>
+      </div>
+
+      <PacksTematicos />
+
+      <GaleriaEventos />
 
       <section className="seccion" aria-labelledby="titulo-estandar">
         <div className="lienzo">
@@ -66,7 +83,6 @@ export default function Home() {
         </div>
       </section>
 
-      <RutasServicio />
 
       <section className="seccion seccion--sistema" aria-labelledby="titulo-sistema">
         <div className="lienzo">
@@ -91,7 +107,7 @@ export default function Home() {
         confeti
       >
         <p className="lead">
-          Explora la carta completa y elige una selección a tu medida.
+          Más de 50 tragos, mocktails y bebidas ordenados por estilo. Elige un pack o arma tu propia ruta.
         </p>
       </Ranura>
 
@@ -104,7 +120,7 @@ export default function Home() {
           ))}
         </div>
         <div className="lienzo cierre-visual__contenido">
-          <h2 className="h2" id="titulo-cierre">Llena el formulario y recibe una cotización en menos de 5 min</h2>
+          <h2 className="h2" id="titulo-cierre">Cotiza en un minuto</h2>
           <div className="cierre__acciones">
             <Link className="boton boton--claro" href="/cotizar">Cotizar mi evento</Link>
           </div>

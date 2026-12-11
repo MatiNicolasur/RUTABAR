@@ -1,8 +1,14 @@
+'use client'
+
+import { usePathname } from 'next/navigation'
 import { SITIO } from '@/lib/seo'
 
 const MENSAJE_INICIAL = 'Hola, quiero consultar por una barra libre para mi evento.'
 
 export function FloatingWhatsApp() {
+  const ruta = usePathname()
+  // En los cotizadores (/cotizar y páginas de pack) el botón propio lleva el precio en el mensaje.
+  if (ruta?.startsWith('/cotizar') || ruta?.startsWith('/packs/')) return null
   const numero = SITIO.telefono.replace(/\D/g, '')
   if (!numero) return null
 

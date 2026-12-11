@@ -31,6 +31,7 @@ import { SITIO } from '@/lib/seo'
 
 const ENLACES = [
   { href: '/', etiqueta: 'Inicio' },
+  { href: '/packs', etiqueta: 'Packs' },
   { href: '/servicios', etiqueta: 'Servicios' },
   { href: '/carta', etiqueta: 'Carta' },
   { href: '/condiciones', etiqueta: 'Condiciones' },

@@ -7,14 +7,15 @@ RUTABAR lleva una barra atendida por bartenders a celebraciones privadas, matrim
 ## Rutas del sitio
 
 - [Inicio](https://www.rutabar.cl/): presentación del servicio y selección de rutas.
-- [Servicios](https://www.rutabar.cl/servicios): packs y modalidad de barra libre.
-- [Carta](https://www.rutabar.cl/carta): cócteles, mocktails, bebidas y agua.
-- [Cotizar](https://www.rutabar.cl/cotizar): solicitud de cotización para un evento.
+- [Servicios](https://www.rutabar.cl/servicios): qué incluye el servicio de barra libre.
+- [Packs](https://www.rutabar.cl/packs): Ruta a tu medida (4 a 8 tragos elegidos de la Carta Total) y siete packs por estilo: chilena, clásica, verano, spritz, invierno, fuerte y barista.
+- [Carta](https://www.rutabar.cl/carta): Carta Total de cócteles, mocktails, bebidas y agua, filtrable por estilo.
+- [Cotizar](https://www.rutabar.cl/cotizar): cotización por correo con precio final según servicio, invitados y horas.
 - [Condiciones](https://www.rutabar.cl/condiciones): pagos, traslados, horarios y condiciones del servicio.
 
 ## Información comercial
 
-Los packs tienen un mínimo de 20 personas y cinco horas de servicio. También se puede solicitar una combinación de carta y duración personalizada. Los precios publicados incluyen IVA; traslado, disponibilidad y condiciones del recinto se confirman en la cotización.
+El mínimo es de 20 personas y la barra libre va de 3 a 12 horas. El precio es un cargo base más un valor por persona según la carta, ajustado por horas. Los precios publicados incluyen IVA; traslado, disponibilidad y condiciones del recinto se confirman en la cotización.
 
 ## Contacto
 

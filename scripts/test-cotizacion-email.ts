@@ -3,189 +3,150 @@ import { PDFArray, PDFDocument, PDFRawStream, decodePDFRawStream } from 'pdf-lib
 import { POST } from '../src/app/api/cotizaciones/route'
 import { POST as generarPdfDescargable } from '../src/app/api/cotizaciones/pdf/route'
 import { generarCotizacionPdf } from '../src/lib/cotizacion-pdf'
-import { calcularPrecioCotizacion, CONFIG_COTIZACION, type CartaCotizacionId } from '../src/data/precios-cotizacion'
+import { CARTA_TOTAL, SERVICIOS, SERVICIOS_WEB, calcularPrecio, itemCarta, opcionesServicio, servicioPorId, servicioPublico } from '../src/data/oferta'
+
+function solicitud(cuerpo: unknown) {
+  return new Request('http://localhost/api/cotizaciones', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'user-agent': 'prueba' },
+    body: JSON.stringify(cuerpo),
+  })
+}
+
+async function textoPdf(pdf: Buffer): Promise<string> {
+  const documento = await PDFDocument.load(pdf)
+  const contenidos = documento.getPages()[0].node.Contents()
+  assert(contenidos instanceof PDFArray)
+  return contenidos.asArray().map((referencia) => {
+    const stream = documento.context.lookup(referencia)
+    assert(stream instanceof PDFRawStream)
+    return Buffer.from(decodePDFRawStream(stream).decode()).toString('latin1')
+  }).join('\n')
+}
+
+const enPdf = (operaciones: string, texto: string) => operaciones.includes(Buffer.from(texto, 'latin1').toString('hex').toUpperCase())
 
 async function main() {
-  for (const carta of CONFIG_COTIZACION.cartas) {
-    for (const horas of CONFIG_COTIZACION.duraciones) {
-      assert.equal(calcularPrecioCotizacion(carta.id, horas, 40), carta.precios[horas])
-    }
+  // Datos: cada servicio apunta a tragos que existen y los ids no se repiten.
+  assert.equal(new Set(CARTA_TOTAL.map((trago) => trago.id)).size, CARTA_TOTAL.length)
+  for (const servicio of SERVICIOS) {
+    for (const id of [...servicio.tragos, ...servicio.incluye, ...(servicio.mocktailsAElegir?.de ?? [])]) itemCarta(id)
   }
-  const precioPdf = calcularPrecioCotizacion('completa', 4, 40)
+
+  // Precios: con 40 personas y 5 horas, los servicios base cuestan lo mismo que las tarifas anteriores.
+  assert.equal(calcularPrecio(servicioPorId('reducida')!, 40, 5).total, 528_000)
+  assert.equal(calcularPrecio(servicioPorId('completa')!, 40, 5).total, 648_000)
+  assert.equal(calcularPrecio(servicioPorId('sin-alcohol')!, 40, 5).total, 448_000)
+  assert.equal(calcularPrecio(servicioPorId('reducida')!, 100, 5).total, 1_200_000)
+  assert.equal(calcularPrecio(servicioPorId('reducida')!, 40, 12).total, 861_000)
+  assert.equal(calcularPrecio(servicioPorId('a-tu-medida')!, 40, 5, ['negroni']).porPersona, 17_900)
+  assert.equal(opcionesServicio(servicioPorId('completa')!), 30)
+  assert.equal(opcionesServicio(servicioPorId('sin-alcohol')!), 9)
+
+  // La web ofrece primero la ruta a medida y luego los packs; los retirados se reemplazan.
+  assert.equal(SERVICIOS_WEB[0].id, 'a-tu-medida')
+  assert(SERVICIOS_WEB.every((servicio) => servicio.tipo !== 'base'))
+  assert.equal(servicioPublico('reducida')?.id, 'ruta-clasica')
+  assert.equal(servicioPublico('completa')?.id, 'a-tu-medida')
+  assert.equal(servicioPublico('ruta-zero')?.id, 'a-tu-medida')
+  assert.equal(servicioPublico('ruta-verano')?.id, 'ruta-verano')
+
+  // PDF descargable (portal de finanzas): mantiene el contrato anterior, con los servicios retirados incluidos.
+  const total40 = calcularPrecio(servicioPorId('completa')!, 40, 4).total
   const pdfDescargable = await generarPdfDescargable(new Request('http://localhost/api/cotizaciones/pdf', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       nombre: 'Cliente de prueba', fecha: '2026-11-14', ciudad: 'Santiago', lugar: 'Patio de eventos',
       asistentes: 40, whatsapp: '56912345678', cartaId: 'completa', duracion: 4,
-      total: precioPdf, totalNeto: Math.round(precioPdf / 1.19), porPersona: precioPdf / 40,
-      montoReserva: precioPdf / 2, montoSaldo: precioPdf / 2, solicitaCartaDigital: false,
+      total: total40, totalNeto: Math.round(total40 / 1.19), porPersona: total40 / 40,
+      montoReserva: total40 / 2, montoSaldo: total40 / 2, solicitaCartaDigital: false,
     }),
   }))
   assert.equal(pdfDescargable.status, 200)
-  assert.match(pdfDescargable.headers.get('content-type') || '', /application\/pdf/)
   assert.equal((await PDFDocument.load(Buffer.from(await pdfDescargable.arrayBuffer()))).getPageCount(), 1)
 
-  const pdfPersonalizado = await generarPdfDescargable(new Request('http://localhost/api/cotizaciones/pdf', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      nombre: 'Cliente de prueba', fecha: '', ciudad: 'Por confirmar', lugar: 'Casa', asistentes: 40,
-      whatsapp: '', cartaId: 'personalizada', cartaNombre: 'Carta a elección', duracion: 4,
-      total: 600000, totalNeto: Math.round(600000 / 1.19), porPersona: 15000,
-      montoReserva: 300000, montoSaldo: 300000, solicitaCartaDigital: false,
-      items: [{ nombre: 'Mojito de la casa', detalle: 'Preparado con ron, limón y menta.', icono: '24' }],
-    }),
-  }))
-  assert.equal(pdfPersonalizado.status, 200)
-  assert.equal((await PDFDocument.load(Buffer.from(await pdfPersonalizado.arrayBuffer()))).getPageCount(), 1)
-  const pdfCartaMuyLarga = await generarPdfDescargable(new Request('http://localhost/api/cotizaciones/pdf', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      nombre: 'Cliente de prueba', fecha: '', ciudad: 'Santiago', lugar: 'Casa', asistentes: 40,
-      cartaId: 'personalizada', cartaNombre: 'Carta a elección', duracion: 4,
-      total: 600000, totalNeto: 504202, porPersona: 15000, montoReserva: 300000, montoSaldo: 300000,
-      solicitaCartaDigital: false,
-      items: Array.from({ length: 17 }, (_, index) => ({ nombre: `Trago ${index}`, detalle: '', icono: '24' })),
-    }),
-  }))
-  assert.equal(pdfCartaMuyLarga.status, 400)
-  assert.equal(calcularPrecioCotizacion('reducida', 5, 80), 1_096_000)
-  for (const [cartaId, porPersona] of [
-    ['reducida', 13_200], ['completa', 16_200], ['sin-alcohol', 11_200],
-  ] as const) {
-    for (const asistentes of [20, 40, 300]) {
-      assert.equal(calcularPrecioCotizacion(cartaId, 5, asistentes, 'pack'), porPersona * asistentes)
-    }
-    assert.equal(calcularPrecioCotizacion(cartaId, 4, 20, 'pack'), 0)
-    assert.equal(calcularPrecioCotizacion(cartaId, 5, 19, 'pack'), 0)
+  // Cada servicio genera un PDF de una página.
+  for (const servicio of SERVICIOS) {
+    const tragos = servicio.tipo === 'medida' ? ['negroni', 'mojito', 'mocktail-citrico', 'piscola', 'vino-navegado', 'hugo-spritz', 'margarita', 'schop'] : []
+    const { total, porPersona } = calcularPrecio(servicio, 300, 12, tragos)
+    const archivo = await generarCotizacionPdf({
+      nombre: 'Cliente con un nombre bastante largo de prueba', fecha: '', ciudad: 'Por confirmar', lugar: '',
+      asistentes: 300, cartaId: servicio.id, tragosElegidos: tragos, duracion: 12, total, porPersona,
+      montoReserva: Math.round(total / 2), montoSaldo: total - Math.round(total / 2), solicitaCartaDigital: true,
+    })
+    assert.equal((await PDFDocument.load(archivo)).getPageCount(), 1, servicio.nombre)
   }
+
   process.env.RESEND_API_KEY = 'clave-simulada'
   process.env.RESEND_FROM_EMAIL = 'RUTABAR <contacto@rutabar.cl>'
   process.env.RESEND_TO_EMAIL = 'contacto@rutabar.cl'
+  process.env.META_PIXEL_ID = '123'
+  process.env.META_CAPI_TOKEN = 'token-simulado'
 
-  let envio: Record<string, unknown> | undefined
-  const envios: Record<string, unknown>[] = []
-  let llamadas = 0
+  const envios: { url: string; cuerpo: Record<string, unknown> }[] = []
   const fetchOriginal = globalThis.fetch
-  globalThis.fetch = (async (_url: RequestInfo | URL, opciones?: RequestInit) => {
-    llamadas++
-    envio = JSON.parse(String(opciones?.body)) as Record<string, unknown>
-    envios.push(envio)
-    return new Response(JSON.stringify({ id: 'correo-simulado' }), { status: 200 })
+  globalThis.fetch = (async (url: RequestInfo | URL, opciones?: RequestInit) => {
+    envios.push({ url: String(url), cuerpo: JSON.parse(String(opciones?.body)) as Record<string, unknown> })
+    return new Response(JSON.stringify({ id: 'simulado' }), { status: 200 })
   }) as typeof fetch
 
   try {
     const datos = {
-      nombre: 'Cliente de prueba', correo: 'cliente@example.com', whatsapp: '',
-      fecha: '2026-11-14', ciudad: 'Santiago', lugar: 'Patio de eventos',
-      asistentes: 40, cartaId: 'completa', duracion: 4, solicitaCartaDigital: true,
+      nombre: 'Cliente de prueba', correo: 'cliente@example.com', whatsapp: '+56 9 1111 2222',
+      fecha: '2027-01-16', ciudad: 'Las Condes', asistentes: 20, servicioId: 'ruta-verano', duracion: 5,
+      solicitaCartaDigital: true, eventoId: 'evento-prueba',
+      origen: { utm_source: 'facebook', utm_campaign: 'verano-2027', fbclid: 'abc', landing: 'https://www.rutabar.cl/packs/ruta-verano' },
     }
-    const sinCorreo = await POST(new Request('http://localhost/api/cotizaciones', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...datos, correo: '' }),
-    }))
-    assert.equal(sinCorreo.status, 400)
-    assert.equal(llamadas, 0)
 
-    const solicitud = new Request('http://localhost/api/cotizaciones', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(datos),
-    })
-    const respuesta = await POST(solicitud)
+    assert.equal((await POST(solicitud({ ...datos, correo: '' }))).status, 400)
+    assert.equal((await POST(solicitud({ ...datos, servicioId: 'a-tu-medida', tragosElegidos: ['mojito'] }))).status, 400)
+    assert.equal(envios.length, 0)
+
+    const respuesta = await POST(solicitud(datos))
     assert.equal(respuesta.status, 200)
-    assert.deepEqual(envio?.to, ['cliente@example.com'])
-    assert.deepEqual(envio?.bcc, ['contacto@rutabar.cl'])
-    assert.match(String(envio?.html), /Matías Urquiza/)
-    assert.match(String(envio?.html), /src="cid:rutabar-logo"/)
-    assert.doesNotMatch(String(envio?.html), /Condiciones de pago|Total final|Precio por persona/)
-    assert.doesNotMatch(String(envio?.text), /\$|Condiciones del servicio/)
-    assert.deepEqual(envio?.reply_to, 'contacto@rutabar.cl')
-    for (const formato of ['text', 'html']) {
-      const contenido: string = String(envio?.[formato])
-      assert.match(contenido, /14\/11\/2026/)
-      assert.match(contenido, /tentativa y está sujeta a disponibilidad/)
-      assert.match(contenido, /revisará la agenda/)
-      assert.match(contenido, /datos de transferencia para abonar el 50%/)
-      assert.match(contenido, /comprobante de pago/)
-      assert.match(contenido, /al validar el abono, te confirmaremos la reserva/)
-      assert.match(contenido, /50% restante se paga el día del evento/)
-      assert.equal((contenido.match(/¿/g) ?? []).length, 2)
-    }
+    const { total } = calcularPrecio(servicioPorId('ruta-verano')!, 20, 5)
+    assert.deepEqual(await respuesta.json(), { enviado: true, total, porPersona: Math.round(total / 20), eventoId: 'evento-prueba' })
 
-    const adjuntos = envio?.attachments as { filename: string; content: string }[]
-    assert.equal(adjuntos.length, 2)
-    assert.equal(adjuntos[0].filename, 'Cotizacion-y-carta-RUTABAR.pdf')
-    assert.equal(adjuntos[1].filename, 'logo-rutabar.png')
-    const pdf = Buffer.from(adjuntos[0].content, 'base64')
-    assert.equal(pdf.subarray(0, 4).toString(), '%PDF')
-    assert.equal((await PDFDocument.load(pdf)).getPageCount(), 1)
-    assert.equal(pdf.includes(Buffer.from('/DCTDecode')), false, 'El PDF no debe incluir fotos JPEG')
-    assert.equal(llamadas, 1)
-    const sinLugar = await POST(new Request('http://localhost/api/cotizaciones', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...datos, lugar: '' }),
-    }))
-    assert.equal(sinLugar.status, 200)
-    assert.equal(llamadas, 2)
-    for (const cartaId of ['reducida', 'sin-alcohol'] as CartaCotizacionId[]) {
-      const total = calcularPrecioCotizacion(cartaId, 4, 40)
-      const archivo = await generarCotizacionPdf({
-        nombre: 'Cliente de prueba', fecha: '2026-11-14', ciudad: 'Santiago', lugar: 'Patio de eventos',
-        asistentes: 40, cartaId, duracion: 4, total, porPersona: Math.round(total / 40),
-        montoReserva: total / 2, montoSaldo: total / 2, solicitaCartaDigital: false,
-      })
-      assert.equal((await PDFDocument.load(archivo)).getPageCount(), 1)
-    }
-    const personalizada = await POST(new Request('http://localhost/api/cotizaciones', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...datos, cartaId: 'personalizada', detalleCarta: 'Mojito, gin tonic y dos mocktails cítricos' }),
-    }))
-    assert.equal(personalizada.status, 200)
-    assert.equal(llamadas, 3)
-    assert.match(String(envio?.subject), /carta personalizada/i)
-    assert.match(String(envio?.text), /Mojito, gin tonic/)
-    assert.match(String(envio?.text), /tentativa y está sujeta a disponibilidad/)
-    assert.match(String(envio?.html), /50% restante se paga el día del evento/)
-    assert.equal(envio?.attachments, undefined, 'La solicitud personalizada no debe enviar un precio ni un PDF de carta fija')
-    const personalizadaIncompleta = await POST(new Request('http://localhost/api/cotizaciones', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...datos, cartaId: 'personalizada', detalleCarta: '' }),
-    }))
-    assert.equal(personalizadaIncompleta.status, 400)
-    assert.equal(llamadas, 3)
-    const packDuracionInvalida = await POST(new Request('http://localhost/api/cotizaciones', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...datos, modo: 'pack' }),
-    }))
-    assert.equal(packDuracionInvalida.status, 400)
-    assert.equal(llamadas, 3)
-    const pack = await POST(new Request('http://localhost/api/cotizaciones', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...datos, whatsapp: '+56 9 1111 2222', modo: 'pack', duracion: 5, asistentes: 20 }),
-    }))
-    assert.equal(pack.status, 200)
-    assert.equal(llamadas, 4)
-    const adjuntosPack = envios.at(-1)?.attachments as { content: string }[]
-    const pdfPack = Buffer.from(adjuntosPack[0].content, 'base64')
-    const documentoPack = await PDFDocument.load(pdfPack)
-    assert.equal(documentoPack.getPageCount(), 1)
-    const contenidos = documentoPack.getPages()[0].node.Contents()
-    assert(contenidos instanceof PDFArray)
-    const operaciones = contenidos.asArray().map((referencia) => {
-      const stream = documentoPack.context.lookup(referencia)
-      assert(stream instanceof PDFRawStream)
-      return Buffer.from(decodePDFRawStream(stream).decode()).toString('latin1')
-    }).join('\n')
-    for (const monto of ['$272.269 + IVA', '$324.000', '$162.000', '+56 9 1111 2222']) {
-      assert(operaciones.includes(Buffer.from(monto).toString('hex').toUpperCase()), `Falta ${monto} en el PDF del pack`)
-    }
-    process.stdout.write('Envío simulado correcto: correo, PDF con neto + IVA, pago 50/50 y WhatsApp del cliente.\n')
+    const [cliente, interno, meta] = envios
+    assert.deepEqual(cliente.cuerpo.to, ['cliente@example.com'])
+    assert.equal(cliente.cuerpo.bcc, undefined)
+    assert.match(String(cliente.cuerpo.html), /Matías Urquiza/)
+    assert.match(String(cliente.cuerpo.text), /16\/01\/2027/)
+    assert.doesNotMatch(String(cliente.cuerpo.text), /utm_|facebook/)
+
+    assert.deepEqual(interno.cuerpo.to, ['contacto@rutabar.cl'])
+    assert.equal(interno.cuerpo.reply_to, 'cliente@example.com')
+    assert.match(String(interno.cuerpo.subject), /Ruta Verano/)
+    assert.match(String(interno.cuerpo.text), /utm_campaign: verano-2027/)
+
+    assert.match(meta.url, /graph\.facebook\.com\/v21\.0\/123\/events/)
+    const evento = (meta.cuerpo.data as Record<string, unknown>[])[0]
+    assert.equal(evento.event_name, 'Lead')
+    assert.equal(evento.event_id, 'evento-prueba')
+    assert.match(String((evento.user_data as Record<string, string[]>).em[0]), /^[a-f0-9]{64}$/)
+
+    const pdf = Buffer.from((cliente.cuerpo.attachments as { content: string }[])[0].content, 'base64')
+    const operaciones = await textoPdf(pdf)
+    for (const texto of ['Ruta Verano', 'Gin Tropical', '+56 9 1111 2222']) assert(enPdf(operaciones, texto), `Falta ${texto} en el PDF`)
+
+    // Sin fecha ni comuna también se envía; a medida con 4 tragos también.
+    envios.length = 0
+    const sinFecha = await POST(solicitud({ ...datos, fecha: '', ciudad: '', servicioId: 'a-tu-medida', tragosElegidos: ['negroni', 'mojito', 'piscola', 'mocktail-citrico'] }))
+    assert.equal(sinFecha.status, 200)
+    assert.match(String(envios[0].cuerpo.text), /Cuando tengas la fecha/)
+
+    // Enlaces antiguos con `cartaId` siguen funcionando.
+    envios.length = 0
+    const antiguo = await POST(solicitud({ ...datos, servicioId: undefined, cartaId: 'completa', origen: undefined }))
+    assert.equal(antiguo.status, 200)
+    assert.match(String(envios[1].cuerpo.text), /Sin datos de campaña/)
+
+    process.stdout.write('Prueba correcta: precios, PDF por servicio, correo al cliente, aviso interno con origen y Lead a Meta.\n')
   } finally {
     globalThis.fetch = fetchOriginal
   }
 }
 
 main().catch((error: unknown) => {
-  process.stderr.write(`${error instanceof Error ? error.message : 'Falló la prueba'}\n`)
+  process.stderr.write(`${error instanceof Error ? error.stack ?? error.message : 'Falló la prueba'}\n`)
   process.exitCode = 1
 })

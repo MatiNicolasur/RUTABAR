@@ -92,7 +92,7 @@
 
 @media (max-width: 47.99rem) {
   :root {
-    --cabecera-alto: calc(2.75rem + env(safe-area-inset-top));
+    --cabecera-alto: calc(3.5rem + env(safe-area-inset-top));
   }
 }
 
@@ -201,6 +201,12 @@ body > footer {
 
 #contenido.contenido--portada {
   margin-block-start: calc(-1 * var(--cabecera-alto) - 1px);
+}
+
+/* Seguro contra la línea blanca: si algún día la cabecera y el hero no calzan
+ * por un píxel, lo que asoma sobre el hero es su mismo rojo y no el fondo claro. */
+.hero--retrato {
+  box-shadow: 0 -16px 0 0 var(--rojo-hondo);
 }
 
 h1,

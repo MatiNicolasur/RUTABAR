@@ -1,47 +1,48 @@
 'use client'
 
 import Image from 'next/image'
-import { useId, useState } from 'react'
-import type { TragoWeb } from '@/data/carta-web'
+import { useId, useState, type ReactNode } from 'react'
+import { ESTILOS, type ItemCarta } from '@/data/oferta'
 
-const PERFIL: Record<TragoWeb['perfil'], string> = {
-  burbujeante: 'Burbujeante',
-  citrico: 'Cítrico',
-  dulce: 'Dulce',
-  seco: 'Seco',
-  herbal: 'Herbal',
+type Props = {
+  trago: ItemCarta
+  /** Ícono ya renderizado en el servidor, para los tragos sin foto. */
+  arte?: ReactNode
+  /** Nombres de los servicios y packs que incluyen el trago. */
+  servicios?: string[]
 }
 
-export function TarjetaTrago({ trago }: { trago: TragoWeb }) {
+export function TarjetaTrago({ trago, arte, servicios = [] }: Props) {
   const [modo, setModo] = useState<'cerrada' | 'hover' | 'fija'>('cerrada')
   const abierta = modo !== 'cerrada'
   const detalleId = useId()
 
   return (
     <li
-      className="trago-card"
+      className={trago.imagen ? 'trago-card' : 'trago-card trago-card--sin-foto'}
       data-trago={trago.id}
-      data-familia={trago.familia}
-      data-perfil={trago.perfil}
+      data-estilo={trago.estilo}
       data-open={abierta}
       onPointerEnter={(evento) => {
-        if (evento.pointerType === 'mouse') {
-          setModo((actual) => actual === 'cerrada' ? 'hover' : actual)
-        }
+        if (evento.pointerType === 'mouse') setModo((actual) => actual === 'cerrada' ? 'hover' : actual)
       }}
       onPointerLeave={(evento) => {
-        if (evento.pointerType === 'mouse') {
-          setModo((actual) => actual === 'hover' ? 'cerrada' : actual)
-        }
+        if (evento.pointerType === 'mouse') setModo((actual) => actual === 'hover' ? 'cerrada' : actual)
       }}
     >
-      <Image
-        src={trago.imagen}
-        alt={`${trago.nombre} servido en ${trago.vaso}.`}
-        fill
-        sizes="(min-width: 78rem) 25vw, (min-width: 62rem) 33vw, 45vw"
-        className="trago-card__imagen"
-      />
+      {trago.imagen ? (
+        <Image
+          src={trago.imagen}
+          alt={`${trago.nombre}${trago.vaso ? ` servido en ${trago.vaso}` : ''}.`}
+          fill
+          sizes="(min-width: 78rem) 25vw, (min-width: 62rem) 33vw, 45vw"
+          className="trago-card__imagen"
+        />
+      ) : (
+        <div className="trago-card__arte" aria-hidden="true">{arte}</div>
+      )}
+
+      <span className="trago-card__estilo">{ESTILOS[trago.estilo].nombre}</span>
 
       <h3 className="trago-card__titulo">
         <button
@@ -60,11 +61,9 @@ export function TarjetaTrago({ trago }: { trago: TragoWeb }) {
       </h3>
 
       <div className="trago-card__info" id={detalleId} aria-hidden={!abierta}>
-        <p className="trago-card__base">{trago.base}</p>
         <p className="trago-card__descripcion">{trago.descripcion}</p>
-        <p className="trago-card__ficha">
-          {PERFIL[trago.perfil]} · {trago.vaso}<br />{trago.garnish}
-        </p>
+        {trago.vaso ? <p className="trago-card__ficha">{trago.vaso}</p> : null}
+        {servicios.length ? <p className="trago-card__ficha">Está en: {servicios.join(', ')}</p> : null}
       </div>
     </li>
   )
